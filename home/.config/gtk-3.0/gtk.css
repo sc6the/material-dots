@@ -1,0 +1,17 @@
+@import url("../graph-rice/current/gtk.css");
+@import url("thunar-graph.css");
+
+window.csd, window.csd decoration, headerbar { border-radius: 4px; }
+button, entry, scrollbar slider, menu, popover.background { border-radius: 4px; }
+
+window.background, .view, textview text { background-color: @graph_canvas; color: @graph_text; }
+headerbar, menubar, menu, popover.background, statusbar {
+    background-image: none;
+    background-color: @graph_panel;
+    color: @graph_text;
+}
+.view:selected, textview text selection, menuitem:hover {
+    background-color: @graph_selection;
+    color: @graph_text;
+}
+scrollbar slider { background-color: @graph_line; min-width: 6px; min-height: 6px; }

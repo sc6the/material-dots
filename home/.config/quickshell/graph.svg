@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#131313"/>
+    </pattern>
+    <radialGradient id="fade">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".12"/>
+    </radialGradient>
+    <mask id="vignette"><rect width="1920" height="1080" fill="url(#fade)"/></mask>
+    <path id="wave" d="M-120 724C70 741 157 636 292 620S496 798 628 732 799 397 950 443 1083 684 1219 601 1381 337 1507 402 1660 585 1772 471 1884 278 2040 371"/>
+  </defs>
+  <rect width="1920" height="1080" fill="#000000"/>
+  <rect width="1920" height="1080" fill="url(#grid)" mask="url(#vignette)"/>
+  <path d="M0 540H1920M960 0V1080" fill="none" stroke="#242424"/>
+  <g fill="none" stroke="#fff">
+    <use xlink:href="#wave" transform="translate(0 -144)" opacity=".10"/>
+    <use xlink:href="#wave" transform="translate(0 -108)" opacity=".14"/>
+    <use xlink:href="#wave" transform="translate(0 -72)" opacity=".2"/>
+    <use xlink:href="#wave" transform="translate(0 -36)" opacity=".32"/>
+    <use xlink:href="#wave" stroke-width="2"/>
+    <use xlink:href="#wave" transform="translate(0 36)" opacity=".32"/>
+    <use xlink:href="#wave" transform="translate(0 72)" opacity=".2"/>
+    <use xlink:href="#wave" transform="translate(0 108)" opacity=".14"/>
+    <use xlink:href="#wave" transform="translate(0 144)" opacity=".10"/>
+  </g>
+  <g fill="#000000" stroke="#ffffff" stroke-width="2">
+    <circle cx="292" cy="620" r="6"/>
+    <circle cx="628" cy="732" r="6"/>
+    <circle cx="950" cy="443" r="6"/>
+    <circle cx="1219" cy="601" r="6"/>
+    <circle cx="1507" cy="402" r="6"/>
+    <circle cx="1772" cy="471" r="6"/>
+  </g>
+</svg>

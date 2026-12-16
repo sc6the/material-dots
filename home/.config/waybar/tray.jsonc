@@ -1,0 +1,28 @@
+{
+  "name": "graph-tray",
+  "layer": "top",
+  "position": "right",
+  "width": 30,
+  "height": 30,
+  "margin-right": 6,
+  "exclusive": false,
+  "modules-center": ["group/tray-drawer"],
+  "group/tray-drawer": {
+    "orientation": "inherit",
+    "drawer": {
+      "reveal-delay": 0,
+      "transition-duration": 120,
+      "click-to-reveal": false
+    },
+    "modules": ["custom/tray-chevron", "tray"]
+  },
+  "custom/tray-chevron": {
+    "format": "‹",
+    "tooltip": false
+  },
+  "tray": {
+    "icon-size": 16,
+    "spacing": 7,
+    "show-passive-items": true
+  }
+}

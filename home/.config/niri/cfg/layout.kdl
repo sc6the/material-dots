@@ -1,0 +1,30 @@
+    layout {
+        gaps 12 // Gap between windows
+        center-focused-column "never" // Don’t auto-center focused column
+
+        background-color "transparent"
+
+        preset-column-widths {
+            proportion 0.33333
+            proportion 0.5
+            proportion 0.66667
+    }
+
+        struts {
+    }
+    focus-ring {
+        on
+        width 2
+    }
+    border {
+        off
+    }
+    shadow {
+        on
+        softness 6
+        spread 1
+        offset x=0 y=2
+        color "#00000065"
+        inactive-color "#00000065"
+    }
+}

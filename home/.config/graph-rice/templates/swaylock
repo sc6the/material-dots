@@ -1,0 +1,21 @@
+color=$paper_hex
+inside-color=$surface_hex
+inside-clear-color=$wash_hex
+inside-ver-color=$wash_hex
+inside-wrong-color=$surface_hex
+ring-color=$accent_hex
+ring-clear-color=$accent_hex
+ring-ver-color=$second_hex
+ring-wrong-color=$danger_hex
+text-color=$ink_hex
+text-clear-color=$ink_hex
+text-ver-color=$ink_hex
+text-wrong-color=$danger_hex
+line-color=$paper_hex
+separator-color=$line_hex
+key-hl-color=$second_hex
+bs-hl-color=$danger_hex
+font=FiraCode Nerd Font Mono
+indicator-radius=55
+indicator-thickness=3
+show-failed-attempts

@@ -1,0 +1,18 @@
+singleton Theme 1.0 Theme.qml
+BatteryDropdown 1.0 BatteryDropdown.qml
+WifiDropdown 1.0 WifiDropdown.qml
+GraphBar 1.0 GraphBar.qml
+GraphButton 1.0 GraphButton.qml
+GraphText 1.0 GraphText.qml
+GlassPanel 1.0 GlassPanel.qml
+ControlPanel 1.0 ControlPanel.qml
+WallpaperSurface 1.0 WallpaperSurface.qml
+WallpaperGallery 1.0 WallpaperGallery.qml
+GraphSlider 1.0 GraphSlider.qml
+DockMedia 1.0 DockMedia.qml
+ConsoleHeading 1.0 ConsoleHeading.qml
+ConsoleRule 1.0 ConsoleRule.qml
+MotionWallpaper 1.0 MotionWallpaper.qml
+TrayContextMenu 1.0 TrayContextMenu.qml
+MediaIsland 1.0 MediaIsland.qml
+DockMascot 1.0 DockMascot.qml

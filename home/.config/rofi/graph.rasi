@@ -1,0 +1,15 @@
+@import "../graph-rice/current/rofi.rasi"
+* { font: "FiraCode Nerd Font Mono 12"; background-color: @clear; text-color: @ink; }
+window { location: center; width: 620px; padding: 18px; border: 1px; border-color: @line; border-radius: 4px; background-color: @paper; }
+mainbox { spacing: 10px; children: [ inputbar, listview, mode-switcher ]; }
+inputbar { children: [ textbox-console, entry ]; spacing: 14px; border: 0 0 1px 0; border-color: @line; padding: 5px 10px 11px; }
+entry { placeholder: "> Filter…"; placeholder-color: @muted; }
+listview { lines: 7; spacing: 4px; cycle: true; scrollbar: false; fixed-height: true; }
+element { padding: 8px 10px; spacing: 12px; border: 0 0 0 2px; border-color: @clear; border-radius: 4px; }
+element selected { background-color: @wash; border-color: @accent; }
+element-icon { size: 23px; vertical-align: 0.5; }
+element-text { vertical-align: 0.5; }
+mode-switcher { expand: false; spacing: 6px; padding: 8px 0 0; border: 1px 0 0; border-color: @line; }
+button { padding: 6px; horizontal-align: 0.5; text-color: @muted; }
+button selected { background-color: @surface; text-color: @accent; }
+textbox-console { expand: false; str: "┌─ COMMAND PALETTE  (｀・ω・´)"; text-color: @accent; vertical-align: 0.5; }

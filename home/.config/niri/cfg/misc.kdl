@@ -1,0 +1,27 @@
+    prefer-no-csd
+    screenshot-path "~/Pictures/Screenshots/Screenshot_%Y-%m-%d_%H-%M-%S.png"
+
+    environment {
+        ELECTRON_OZONE_PLATFORM_HINT "auto"
+        QT_QPA_PLATFORM "wayland"
+        QT_QPA_PLATFORMTHEME "gtk3"
+        QT_WAYLAND_DISABLE_WINDOWDECORATION "1"
+        XDG_CURRENT_DESKTOP "niri"
+        XDG_SESSION_TYPE "wayland"
+}
+
+    cursor {
+        xcursor-theme "capitaine-cursors"
+        xcursor-size 32
+}
+
+    blur {
+        passes 3
+        offset 2.2
+        noise 0.012
+        saturation 1.0
+}
+
+    hotkey-overlay {
+       skip-at-startup
+}

@@ -1,0 +1,67 @@
+@import url("file:///usr/share/themes/adw-gtk3-dark/gtk-3.0/gtk.css");
+
+@define-color accent_color #ffffff;
+@define-color accent_bg_color #ffffff;
+@define-color accent_fg_color #000000;
+
+dialog.background {
+    font-family: Inter, sans-serif;
+    font-size: 10pt;
+    background-color: #000000;
+    color: #ffffff;
+    border-radius: 2px;
+}
+
+dialog.background headerbar,
+dialog.background .titlebar {
+    background: #080808;
+    color: #ffffff;
+    border-top-left-radius: 2px;
+    border-top-right-radius: 2px;
+    box-shadow: none;
+}
+
+dialog.background label {
+    color: #ffffff;
+}
+
+dialog.background .dim-label {
+    color: #aaaaaa;
+}
+
+dialog.background entry,
+dialog.background button,
+dialog.background combobox button {
+    background: #171717;
+    color: #ffffff;
+    border: 0;
+    border-radius: 2px;
+    box-shadow: none;
+    outline-style: none;
+}
+
+dialog.background entry:focus,
+dialog.background button:hover,
+dialog.background button:focus,
+dialog.background combobox button:focus {
+    background: #292929;
+}
+
+dialog.background button.suggested-action,
+dialog.background button.suggested-action label {
+    color: #000000;
+}
+
+dialog.background button.suggested-action {
+    background: #ffffff;
+}
+
+dialog.background button.suggested-action:hover,
+dialog.background button.suggested-action:focus {
+    background: #dddddd;
+}
+
+dialog.background button:disabled,
+dialog.background button:disabled label {
+    color: #777777;
+}

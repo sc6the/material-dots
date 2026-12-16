@@ -1,0 +1,4 @@
+background-color=${paper}ed
+border-color=$line
+text-color=$ink
+progress-color=over ${accent}36

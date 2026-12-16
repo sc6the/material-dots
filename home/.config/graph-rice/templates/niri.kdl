@@ -1,0 +1,7 @@
+layout {
+    focus-ring {
+        active-color "$accent"
+        inactive-color "$line"
+    }
+    insert-hint { color "${accent}88"; }
+}

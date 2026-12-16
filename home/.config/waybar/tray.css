@@ -1,0 +1,28 @@
+window#waybar.graph-tray {
+    background: transparent;
+    color: #ffffff;
+}
+
+#tray-drawer {
+    background: #000000;
+    border: 1px solid #383838;
+    border-radius: 6px;
+}
+
+#custom-tray-chevron {
+    min-height: 28px;
+    font: bold 20px "Noto Sans Mono";
+}
+
+#tray {
+    padding: 3px 4px 6px;
+}
+
+#tray menu {
+    background: #080808;
+    color: #ffffff;
+}
+
+#tray menuitem:hover {
+    background: #252525;
+}

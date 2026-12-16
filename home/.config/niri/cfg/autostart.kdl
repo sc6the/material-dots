@@ -1,0 +1,2 @@
+spawn-at-startup "quickshell" "-n"
+spawn-at-startup "mako"

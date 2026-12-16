@@ -1,0 +1,6 @@
+@import url("../graph-rice/current/gtk.css");
+
+window, headerbar { border-radius: 4px; }
+windowcontrols button, popover > contents, entry, scrollbar slider { border-radius: 4px; }
+headerbar { box-shadow: inset 0 -1px @graph_line; }
+scrollbar slider { background-color: @graph_line; }

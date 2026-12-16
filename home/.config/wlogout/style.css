@@ -1,0 +1,31 @@
+@import url("../graph-rice/current/wlogout.css");
+
+window { background-color: alpha(@paper, 0.57); }
+button {
+    min-width: 132px;
+    min-height: 84px;
+    padding: 10px 14px;
+    border: 1px solid @line;
+    border-radius: 8px;
+    color: @ink;
+    background-color: alpha(@paper, .88);
+    background-repeat: no-repeat;
+    background-position: center 27%;
+    background-size: auto 32px;
+    box-shadow: none;
+    text-shadow: none;
+    font: 600 14px "FiraCode Nerd Font Mono";
+}
+button:hover, button:focus {
+    background-color: @wash;
+    border-color: @accent;
+    outline-style: none;
+}
+button:active { background-color: @surface; }
+
+#lock { background-image: url("icons/kaomoji-lock.png"); }
+#logout { background-image: url("icons/kaomoji-logout.png"); }
+#suspend { background-image: url("icons/kaomoji-suspend.png"); }
+#hibernate { background-image: url("icons/kaomoji-hibernate.png"); }
+#reboot { background-image: url("icons/kaomoji-reboot.png"); }
+#shutdown { background-image: url("icons/kaomoji-shutdown.png"); }

@@ -1,0 +1,94 @@
+#!/usr/bin/python3
+import configparser
+import os
+from pathlib import Path
+import re
+import shutil
+
+data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+roots = [data_home, *(Path(path) for path in data_dirs.split(":") if path.startswith("/"))]
+theme = Path.home() / ".local/share/icons/RofiWhite"
+if not theme.is_dir():
+    os.execlp("rofi", "rofi", "-show", "drun")
+(theme / "aliases").mkdir(exist_ok=True)
+icon_aliases = {
+    "btop": "mdi-chart-line",
+    "btrfs-assistant": "mdi-harddisk",
+    "cachyos-pi": "cachyos",
+    "foot": "mdi-console",
+    "gvim": "vim",
+    "java27-openjdk": "mdi-language-java",
+    "lstopo hwloc": "mdi-lan",
+    "micro": "mdi-file-edit-outline",
+    "nirimod": "mdi-view-column-outline",
+    "noctalia": "mdi-moon-waning-crescent",
+    "nvim": "neovim",
+    "org.cachyos.hello": "cachyos",
+    "org.cachyos.KernelManager": "cachyos",
+    "org.cachyos.scx-manager": "mdi-chip",
+    "org.gnome.Meld": "mdi-file-compare",
+    "org.gnome.Nautilus": "mdi-folder",
+    "org.pulseaudio.pavucontrol": "mdi-volume-high",
+    "org.xfce.about": "xfce",
+    "org.xfce.thunar": "mdi-folder",
+    "proton-vpn-logo": "protonvpn",
+    "rofi": "mdi-magnify",
+    "shelly": "mdi-package-variant",
+}
+category_icons = {
+    "Audio": "mdi-music",
+    "Video": "mdi-play-box-outline",
+    "Development": "mdi-code-tags",
+    "Game": "mdi-gamepad-variant",
+    "Graphics": "mdi-image",
+    "Network": "mdi-web",
+    "Office": "mdi-file-document-outline",
+    "Settings": "mdi-cog",
+    "System": "mdi-wrench",
+    "AudioVideo": "mdi-play-box-outline",
+}
+icon_dirs = (theme / "branding", theme / "system")
+seen = set()
+covered = set()
+for root in roots:
+    for desktop in sorted((root / "applications").rglob("*.desktop")):
+        desktop_id = desktop.relative_to(root / "applications").as_posix().replace("/", "-")
+        if desktop_id in seen:
+            continue
+        seen.add(desktop_id)
+        entry = configparser.ConfigParser(interpolation=None, strict=False)
+        try:
+            entry.read(desktop, encoding="utf-8")
+            fields = entry["Desktop Entry"]
+        except (configparser.Error, KeyError, OSError, UnicodeError):
+            continue
+        if fields.get("Type") != "Application" or fields.get("Hidden") == "true" or fields.get("NoDisplay") == "true":
+            continue
+        icon = fields.get("Icon", "")
+        if not re.fullmatch(r"[\w.+ -]+", icon) or icon in covered:
+            continue
+        covered.add(icon)
+        if any((directory / f"{icon}.svg").is_file() for directory in icon_dirs):
+            continue
+        candidates = [icon_aliases.get(icon, "")]
+        for label in (icon, icon.rsplit(".", 1)[-1], desktop.stem, fields.get("Name", "")):
+            candidates.append(re.sub(r"[^a-z0-9]", "", label.lower()))
+        categories = fields.get("Categories", "").split(";")
+        candidates.extend(glyph for category, glyph in category_icons.items() if category in categories)
+        candidates.append("mdi-application-outline")
+        target = next(
+            (path for candidate in candidates for directory in icon_dirs
+             if (path := directory / f"{candidate}.svg").is_file()),
+            None,
+        )
+        if target is None:
+            continue
+        alias = theme / "aliases" / f"{icon}.svg"
+        try:
+            alias.symlink_to(target)
+        except FileExistsError:
+            pass
+
+rofi = shutil.which("rofi") or "/usr/bin/rofi"
+os.execv(rofi, [rofi, "-show", "drun"])

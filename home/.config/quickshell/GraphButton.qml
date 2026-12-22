@@ -11,7 +11,7 @@ Button {
     padding: 8
     horizontalPadding: 10
     font.family: Theme.family
-    font.pixelSize: 13
+    font.pixelSize: 16
 
     contentItem: GraphText {
         text: control.text

@@ -86,7 +86,7 @@ PanelWindow {
                 ConsoleRule { Layout.fillWidth: true; section: "OUTPUT" }
                 RowLayout {
                     Layout.fillWidth: true
-                    GraphText { text: "󰕾  Audio"; Layout.preferredWidth: 94 }
+                    GraphText { text: "󰕾  Audio"; Layout.preferredWidth: 112 }
                     GraphSlider {
                         id: volume
                         Layout.fillWidth: true
@@ -112,7 +112,7 @@ PanelWindow {
                 RowLayout {
                     visible: !!panel.telemetry.brightness
                     Layout.fillWidth: true
-                    GraphText { text: "󰃠  Display"; Layout.preferredWidth: 94 }
+                    GraphText { text: "󰃠  Display"; Layout.preferredWidth: 112 }
                     GraphSlider {
                         id: brightness
                         Layout.fillWidth: true

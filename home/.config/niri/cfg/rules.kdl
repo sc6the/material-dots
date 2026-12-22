@@ -56,3 +56,10 @@ window-rule {
     match app-id="^quickshell$" title=r"^(Choose a wallpaper|Open tracks)$"
     open-floating true
 }
+
+// Omasnap's windowed editor and Save As dialog
+window-rule {
+    match app-id="^omasnap$"
+    open-floating true
+    opacity 1.0
+}

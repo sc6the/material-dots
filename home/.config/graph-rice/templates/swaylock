@@ -15,7 +15,7 @@ line-color=$paper_hex
 separator-color=$line_hex
 key-hl-color=$second_hex
 bs-hl-color=$danger_hex
-font=FiraCode Nerd Font Mono
+font=DotMatrix Mono Icons
 indicator-radius=55
 indicator-thickness=3
 show-failed-attempts

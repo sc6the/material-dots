@@ -133,7 +133,7 @@ GraphButton {
                 GraphText {
                     anchors.centerIn: parent
                     text: "󰎈"
-                    font.pixelSize: 13
+                    font.pixelSize: 16
                     color: Theme.accent
                 }
                 Image {

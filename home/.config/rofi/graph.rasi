@@ -1,5 +1,5 @@
 @import "../graph-rice/current/rofi.rasi"
-* { font: "FiraCode Nerd Font Mono 12"; background-color: @clear; text-color: @ink; }
+* { font: "DotMatrix Mono Icons 12"; background-color: @clear; text-color: @ink; }
 window { location: center; width: 620px; padding: 18px; border: 1px; border-color: @line; border-radius: 4px; background-color: @paper; }
 mainbox { spacing: 10px; children: [ inputbar, listview, mode-switcher ]; }
 inputbar { children: [ textbox-console, entry ]; spacing: 14px; border: 0 0 1px 0; border-color: @line; padding: 5px 10px 11px; }

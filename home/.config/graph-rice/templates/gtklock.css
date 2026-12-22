@@ -8,7 +8,7 @@ window {
 }
 
 #window-box {
-    font-family: "FiraCode Nerd Font Mono", monospace;
+    font-family: "DotMatrix Mono Icons", "FiraCode Nerd Font Mono", monospace;
     color: $ink;
     background-color: rgba($paper_rgb, 0.82);
     border: 1px solid $line;

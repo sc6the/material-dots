@@ -90,7 +90,7 @@ window.thunar {
 .thunar statusbar,
 .thunar scrolledwindow.sidebar,
 .thunar .standard-view treeview.view header button {
-    font-family: "FiraCode Nerd Font Mono", monospace;
+    font-family: "DotMatrix Mono Icons", "FiraCode Nerd Font Mono", monospace;
 }
 
 .thunar statusbar {

@@ -210,7 +210,7 @@ PanelWindow {
                     selectionColor: Theme.wash
                     selectedTextColor: Theme.ink
                     font.family: Theme.family
-                    font.pixelSize: 13
+                    font.pixelSize: 16
                     padding: 10
                     background: Rectangle {
                         color: Theme.surface

@@ -46,16 +46,18 @@ the old entry at the same relative path inside the backup directory printed
 during installation. To restore a file, copy its backup to the original path.
 
 The session assumes Niri with background effects, Quickshell, Python 3, FFmpeg,
-Foot, Fish, Fastfetch, Rofi, Thunar, Mako, and the FiraCode Nerd Font Mono
-family. Session actions use wlogout and gtklock, with swaylock as a fallback.
+Foot, Fish, Fastfetch, Rofi, Thunar, and Mako. The DotMatrix Mono Icons font is
+included: [DotMatrix](https://github.com/Gissio/font_DotMatrix) with matching
+dotted icons, under the SIL Open Font License. Run `fc-cache -f` after
+installing. FiraCode Nerd Font Mono is the fallback. Session actions use wlogout and gtklock, with swaylock as a fallback.
 Audio, media, backlight, and
 network controls use `wpctl`, `playerctl`, `brightnessctl`, and `nmcli`.
 GTK uses Adwaita dark and the Capitaine cursor theme. The dock uses MPRIS
 for media controls. Its Open Audio action uses `mpv` and `mpv-mpris`.
 Animated wallpapers use `qt6-multimedia` and `qt6-multimedia-ffmpeg` on
 CachyOS. btop and eza are optional.
-The region screenshot shortcut uses a separately installed
-`~/.local/bin/omasnap-region`.
+Super + Shift + S uses a separately installed `~/.local/bin/omasnap`, built from
+[omasnap-niri](https://github.com/sc6the/omasnap-niri).
 
 ## Desktop controls
 

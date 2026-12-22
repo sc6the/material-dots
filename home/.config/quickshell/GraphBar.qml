@@ -21,7 +21,7 @@ PanelWindow {
     signal statusRefresh()
     readonly property var outputAudio: Pipewire.defaultAudioSink?.audio ?? null
     readonly property var battery: UPower.displayDevice
-    readonly property font menuFont: Qt.font({family: Theme.family, pixelSize: 13})
+    readonly property font menuFont: Qt.font({family: Theme.family, pixelSize: 16})
     readonly property int sideInset: 10
     readonly property int topInset: 6
     readonly property int popupOffset: height + 5
@@ -247,7 +247,7 @@ PanelWindow {
         screen: bar.screen
         anchors.top: true
         margins.top: bar.height + 5
-        implicitWidth: Math.min(714, (screen?.width ?? 740) - 24)
+        implicitWidth: Math.min(Math.max(714, Math.ceil(shortcutRow.implicitWidth) + 32), (screen?.width ?? 740) - 24)
         implicitHeight: dockContents.implicitHeight + 32
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
@@ -374,6 +374,7 @@ PanelWindow {
                     }
                 }
                 RowLayout {
+                    id: shortcutRow
                     Layout.fillWidth: true
                     Repeater {
                         id: shortcutRepeater

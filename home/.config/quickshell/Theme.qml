@@ -9,7 +9,7 @@ QtObject {
     readonly property string config: Quickshell.env("XDG_CONFIG_HOME") || home + "/.config"
     readonly property string cli: home + "/.local/bin/graph-theme"
     readonly property int cornerRadius: 4
-    readonly property string family: "FiraCode Nerd Font Mono"
+    readonly property string family: "DotMatrix Mono Icons"
     property var palette: ({})
     property bool motionPaused: false
     readonly property color paper: palette.paper || "#141c24"

@@ -118,7 +118,7 @@ binds {
     Mod+M                               { maximize-window-to-edges; }
 
     // ─── Screenshots ───
-    Mod+Shift+S repeat=false hotkey-overlay-title="Copy region or window" { spawn-sh "exec \"$HOME/.local/bin/omasnap-region\""; }
+    Mod+Shift+S repeat=false hotkey-overlay-title="Screenshot and annotate" { spawn-sh "exec \"$HOME/.local/bin/omasnap\""; }
     CTRL+Shift+1                        { screenshot; }
     CTRL+Shift+2                        { screenshot-screen; }
     CTRL+Shift+3                        { screenshot-window; }

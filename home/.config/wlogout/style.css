@@ -11,10 +11,10 @@ button {
     background-color: alpha(@paper, .88);
     background-repeat: no-repeat;
     background-position: center 27%;
-    background-size: auto 32px;
+    background-size: 44px 44px;
     box-shadow: none;
     text-shadow: none;
-    font: 600 14px "FiraCode Nerd Font Mono";
+    font: 600 14px "DotMatrix Mono Icons", "FiraCode Nerd Font Mono";
 }
 button:hover, button:focus {
     background-color: @wash;
@@ -23,9 +23,9 @@ button:hover, button:focus {
 }
 button:active { background-color: @surface; }
 
-#lock { background-image: url("icons/kaomoji-lock.png"); }
-#logout { background-image: url("icons/kaomoji-logout.png"); }
-#suspend { background-image: url("icons/kaomoji-suspend.png"); }
-#hibernate { background-image: url("icons/kaomoji-hibernate.png"); }
-#reboot { background-image: url("icons/kaomoji-reboot.png"); }
-#shutdown { background-image: url("icons/kaomoji-shutdown.png"); }
+#lock { background-image: -gtk-recolor(url("icons/dot-lock-symbolic.svg")); }
+#logout { background-image: -gtk-recolor(url("icons/dot-logout-symbolic.svg")); }
+#suspend { background-image: -gtk-recolor(url("icons/dot-suspend-symbolic.svg")); }
+#hibernate { background-image: -gtk-recolor(url("icons/dot-hibernate-symbolic.svg")); }
+#reboot { background-image: -gtk-recolor(url("icons/dot-reboot-symbolic.svg")); }
+#shutdown { background-image: -gtk-recolor(url("icons/dot-shutdown-symbolic.svg")); }

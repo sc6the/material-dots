@@ -4,6 +4,7 @@ import QtQuick.Controls
 Button {
     id: control
     property bool selected: false
+    property real highlightStrength: .22
     property string hint: ""
     ToolTip.visible: hovered && !!hint
     ToolTip.text: hint
@@ -20,13 +21,11 @@ Button {
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
     }
-    background: Rectangle {
-        radius: Theme.cornerRadius
-        color: control.down ? Theme.surface : control.hovered || control.selected || control.visualFocus
-               ? Theme.wash : "transparent"
-        border.width: control.visualFocus ? 1 : 0
-        border.color: Theme.accent
-        Behavior on color { ColorAnimation { duration: 130 } }
+    background: Highlight {
+        strength: control.highlightStrength
+        active: control.hovered || control.selected || control.visualFocus
+        pressed: control.down
+        focused: control.visualFocus
     }
     HoverHandler { cursorShape: control.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
 }

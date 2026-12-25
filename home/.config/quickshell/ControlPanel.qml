@@ -6,7 +6,7 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 
-PanelWindow {
+MenuPopup {
     id: panel
     required property int bottomOffset
     required property bool showNotifications
@@ -18,15 +18,13 @@ PanelWindow {
     signal refresh()
     signal close()
 
-    anchors { bottom: true; right: true }
-    margins { bottom: bottomOffset; right: 12 }
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
+    side: "right"
+    edgeOffset: bottomOffset
+    dense: true
     WlrLayershell.namespace: "graph-controls"
     WlrLayershell.keyboardFocus: acceptsFocus ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    implicitWidth: 406
-    implicitHeight: contents.implicitHeight + 30
-    color: "transparent"
+    panelWidth: 406
+    panelHeight: contents.implicitHeight + 30
 
     HoverHandler { id: panelHover }
 
@@ -66,9 +64,8 @@ PanelWindow {
         }
     }
 
-    GlassPanel {
+    Item {
         anchors.fill: parent
-        dense: true
         Keys.onEscapePressed: panel.close()
         ColumnLayout {
             id: contents

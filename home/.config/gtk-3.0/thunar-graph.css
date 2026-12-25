@@ -36,7 +36,10 @@ window.thunar.background {
     box-shadow: none;
 }
 .thunar toolbar button:hover,
-.thunar toolbar button:checked { background-color: @graph_selection; }
+.thunar toolbar button:checked {
+    background-color: alpha(black, 0.2);
+    box-shadow: none;
+}
 .thunar toolbar button:disabled { color: alpha(@graph_muted, 0.45); }
 
 .thunar toolbar entry {
@@ -45,10 +48,13 @@ window.thunar.background {
     border: none;
     border-radius: 6px;
     color: @graph_text;
-    background-color: alpha(@graph_selection, 0.5);
+    background-color: alpha(black, 0.12);
     box-shadow: none;
 }
-.thunar toolbar entry:focus { background-color: @graph_selection; }
+.thunar toolbar entry:focus {
+    background-color: alpha(black, 0.2);
+    box-shadow: none;
+}
 
 .thunar paned > separator {
     min-width: 1px;
@@ -80,11 +86,11 @@ window.thunar.background {
 }
 .thunar .standard-view treeview.view header button:hover { color: @graph_text; }
 
-.thunar .standard-view .view:hover { background-color: alpha(@graph_selection, 0.45); }
+.thunar .standard-view .view:hover { background-color: alpha(black, 0.12); }
 .thunar .standard-view .view:selected,
 .thunar scrolledwindow.sidebar .view:selected {
     color: @accent_color;
-    background-color: @graph_selection;
+    background-color: alpha(black, 0.24);
 }
 
 .thunar rubberband,
@@ -107,7 +113,7 @@ window.thunar.background {
 }
 .thunar notebook > header tab:checked {
     color: @graph_text;
-    background-color: @graph_selection;
+    background-color: alpha(black, 0.2);
     box-shadow: none;
 }
 

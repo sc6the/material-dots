@@ -9,7 +9,7 @@ binds {
     // ─── Applications ───
     Mod+Return hotkey-overlay-title="Open Foot terminal" { spawn-sh "if command -v foot >/dev/null 2>&1; then exec foot; else exec alacritty; fi"; }
 
-    Mod+D hotkey-overlay-title="Open app launcher" { spawn "rofi" "-show" "drun"; }
+    Mod+D hotkey-overlay-title="Open app launcher" { spawn "rofi-apps"; }
 
     // Please set the text editor of your choice.
     // Mod+Shift+E                               hotkey-overlay-title="Open Text Editor: Zed" { spawn "zed"; }

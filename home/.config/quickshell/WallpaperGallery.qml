@@ -212,11 +212,7 @@ PanelWindow {
                     font.family: Theme.family
                     font.pixelSize: 16
                     padding: 10
-                    background: Rectangle {
-                        color: Theme.surface
-                        border.color: search.activeFocus ? Theme.accent : Theme.line
-                        radius: Theme.cornerRadius
-                    }
+                    background: Highlight { active: true }
                     onTextChanged: if (!gallery.remote) grid.currentIndex = gallery.matches.length ? 0 : -1
                     onAccepted: gallery.remote ? gallery.browse(1, search.text) : gallery.chooseSelected()
                     Keys.onDownPressed: { grid.forceActiveFocus(); gallery.navigate(0); }
@@ -260,9 +256,12 @@ PanelWindow {
                     width: grid.cellWidth - 10
                     height: grid.cellHeight - 10
                     radius: Theme.cornerRadius
-                    color: selected || hover.hovered ? Theme.wash : Theme.surface
-                    border.color: current || selected ? Theme.accent : Theme.line
-                    border.width: selected ? 2 : 1
+                    color: "transparent"
+
+                    Highlight {
+                        anchors { fill: parent; margins: 3 }
+                        active: card.selected || hover.hovered
+                    }
 
                     Rectangle {
                         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 5 }
@@ -295,6 +294,7 @@ PanelWindow {
                     GraphText {
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 10 }
                         text: card.modelData.name
+                        color: card.selected || card.current ? Theme.accent : Theme.ink
                         elide: Text.ElideRight
                     }
                     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }

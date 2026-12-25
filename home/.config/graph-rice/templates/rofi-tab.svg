@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="201" height="46" viewBox="0 0 201 46">
+  <defs>
+    <filter id="blur" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter>
+    <!-- Keep the shadow outside the card, so it doesn't darken the translucent fill. -->
+    <mask id="outside" maskUnits="userSpaceOnUse" x="0" y="0" width="201" height="46">
+      <rect width="201" height="46" fill="#fff"/>
+      <rect x="8" y="5" width="185" height="36" rx="6" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#outside)">
+    <rect x="8" y="5" width="185" height="36" rx="6" fill="#000" fill-opacity="0" filter="url(#blur)"/>
+  </g>
+  <rect x="8" y="5" width="185" height="36" rx="6" fill="#000" fill-opacity=".18"/>
+</svg>

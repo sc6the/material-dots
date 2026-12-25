@@ -12,15 +12,18 @@ button {
     background-repeat: no-repeat;
     background-position: center 27%;
     background-size: 44px 44px;
-    box-shadow: 0 8px 24px alpha(black, .5);
+    /* No blurred shadow: GTK redraws it on the CPU, about 145 ms per hover. */
+    box-shadow: none;
     text-shadow: none;
+    transition: none;
     font: 600 14px "DotMatrix Mono Icons", "FiraCode Nerd Font Mono";
 }
 button:hover, button:focus {
-    background-color: @wash;
+    color: @accent;
+    background-color: mix(@paper, black, .22);
     outline-style: none;
 }
-button:active { background-color: @surface; }
+button:active { background-color: mix(@paper, black, .35); }
 
 #lock { background-image: -gtk-recolor(url("icons/dot-lock-symbolic.svg")); }
 #logout { background-image: -gtk-recolor(url("icons/dot-logout-symbolic.svg")); }

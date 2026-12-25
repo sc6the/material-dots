@@ -17,3 +17,5 @@ TrayContextMenu 1.0 TrayContextMenu.qml
 MediaIsland 1.0 MediaIsland.qml
 DockMascot 1.0 DockMascot.qml
 BarButton 1.0 BarButton.qml
+Highlight 1.0 Highlight.qml
+MenuPopup 1.0 MenuPopup.qml

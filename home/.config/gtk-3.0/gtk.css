@@ -10,7 +10,11 @@ headerbar, menubar, menu, popover.background, statusbar {
     background-color: @graph_panel;
     color: @graph_text;
 }
-.view:selected, textview text selection, menuitem:hover {
+.view:selected, menuitem:hover {
+    background-color: alpha(black, 0.24);
+    color: @accent_color;
+}
+textview text selection {
     background-color: @graph_selection;
     color: @graph_text;
 }

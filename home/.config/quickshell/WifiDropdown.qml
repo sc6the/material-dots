@@ -7,7 +7,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-PanelWindow {
+MenuPopup {
     id: popup
 
     required property int bottomOffset
@@ -21,16 +21,14 @@ PanelWindow {
     signal networkChanged()
     signal closeRequested()
 
-    visible: false
-    anchors { bottom: true; left: true }
-    margins { bottom: popup.bottomOffset; left: popup.leftOffset }
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
+    side: "left"
+    sideOffset: leftOffset
+    edgeOffset: bottomOffset
+    dense: true
     WlrLayershell.namespace: "graph-wifi-menu"
     WlrLayershell.keyboardFocus: passwordNetwork ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    implicitWidth: 304
-    implicitHeight: content.implicitHeight + 27
-    color: "transparent"
+    panelWidth: 304
+    panelHeight: contents.implicitHeight + 27
 
     function scan(rescan: bool): void {
         if (scanner.running || task.running)
@@ -140,9 +138,9 @@ PanelWindow {
         implicitHeight: 28
         horizontalPadding: 8
 
-        background: Rectangle {
-            radius: Theme.cornerRadius
-            color: button.down ? Theme.wash : button.hovered || button.activeFocus ? Theme.wash : Theme.paper
+        background: Highlight {
+            active: button.hovered || button.activeFocus
+            pressed: button.down
         }
 
         contentItem: Text {
@@ -154,17 +152,15 @@ PanelWindow {
         }
     }
 
-    GlassPanel {
+    Item {
         id: surface
         anchors.fill: parent
-        dense: true
-        radius: Theme.panelRadius
         Keys.onEscapePressed: popup.closeRequested()
 
         HoverHandler { id: menuHover; blocking: false }
 
         ColumnLayout {
-            id: content
+            id: contents
             x: 15
             y: 12
             width: parent.width - 30
@@ -206,11 +202,7 @@ PanelWindow {
                     font: popup.textFont
                     echoMode: TextInput.Password
                     enabled: !task.running
-                    background: Rectangle {
-                        color: password.activeFocus ? Theme.wash : Theme.paper
-                        border.color: password.activeFocus ? Theme.muted : Theme.line
-                        radius: Theme.cornerRadius
-                    }
+                    background: Highlight { active: true }
                     onAccepted: {
                         if (text.length && popup.passwordNetwork)
                             popup.connectNetwork(popup.passwordNetwork, true);

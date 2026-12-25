@@ -3,9 +3,9 @@ configuration {
     show-icons: true;
     icon-theme: "Adwaita";
     drun-display-format: "{name}";
-    display-drun: "[ APPS ]";
-    display-window: "[ WINDOWS ]";
-    display-run: "[ RUN ]";
+    display-drun: "Apps";
+    display-window: "Windows";
+    display-run: "Run";
     matching: "fuzzy";
 }
 @theme "graph"

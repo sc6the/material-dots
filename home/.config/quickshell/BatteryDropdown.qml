@@ -7,7 +7,7 @@ import Quickshell
 import Quickshell.Services.UPower
 import Quickshell.Wayland
 
-PanelWindow {
+MenuPopup {
     id: popup
 
     required property UPowerDevice battery
@@ -17,16 +17,14 @@ PanelWindow {
     readonly property bool containsPointer: menuHover.hovered
     readonly property int percent: battery ? Math.round(battery.percentage * 100) : 0
 
-    visible: false
-    anchors { bottom: true; right: true }
-    margins { bottom: popup.bottomOffset; right: popup.rightOffset }
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
+    side: "right"
+    sideOffset: rightOffset
+    edgeOffset: bottomOffset
+    dense: true
     WlrLayershell.namespace: "graph-battery-menu"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    implicitWidth: 250
-    implicitHeight: content.implicitHeight + 27
-    color: "transparent"
+    panelWidth: 250
+    panelHeight: contents.implicitHeight + 27
 
     function duration(seconds: real): string {
         const minutes = Math.max(1, Math.round(seconds / 60));
@@ -52,20 +50,13 @@ PanelWindow {
         }
     }
 
-    GlassPanel {
-        anchors.fill: parent
-        dense: true
-        radius: Theme.panelRadius
-    }
-
     HoverHandler {
         id: menuHover
-        parent: popup.contentItem
         blocking: false
     }
 
     ColumnLayout {
-        id: content
+        id: contents
         x: 15
         y: 12
         width: parent.width - 30
@@ -143,9 +134,9 @@ PanelWindow {
                     verticalAlignment: Text.AlignVCenter
                 }
 
-                background: Rectangle {
-                    radius: Theme.cornerRadius
-                    color: choice.checked ? Theme.wash : choice.hovered ? Theme.wash : Theme.paper
+                background: Highlight {
+                    active: choice.checked || choice.hovered
+                    pressed: choice.down
                 }
             }
         }

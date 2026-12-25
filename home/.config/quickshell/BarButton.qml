@@ -4,4 +4,5 @@ import QtQuick
 GraphButton {
     implicitHeight: 30
     verticalPadding: 2
+    highlightStrength: .2
 }

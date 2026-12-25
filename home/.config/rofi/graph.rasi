@@ -1,15 +1,19 @@
 @import "../graph-rice/current/rofi.rasi"
 * { font: "DotMatrix Mono Icons 12"; background-color: @clear; text-color: @ink; }
-window { location: center; width: 620px; padding: 18px; border: 1px; border-color: @line; border-radius: 8px; background-color: @paper; }
-mainbox { spacing: 10px; children: [ inputbar, listview, mode-switcher ]; }
-inputbar { children: [ textbox-console, entry ]; spacing: 14px; border: 0 0 1px 0; border-color: @line; padding: 5px 10px 11px; }
-entry { placeholder: "> Filter…"; placeholder-color: @muted; }
-listview { lines: 7; spacing: 4px; cycle: true; scrollbar: false; fixed-height: true; }
-element { padding: 8px 10px; spacing: 12px; border: 0 0 0 2px; border-color: @clear; border-radius: 6px; }
-element selected { background-color: @wash; border-color: @accent; }
-element-icon { size: 23px; vertical-align: 0.5; }
-element-text { vertical-align: 0.5; }
-mode-switcher { expand: false; spacing: 6px; padding: 8px 0 0; border: 1px 0 0; border-color: @line; }
-button { padding: 6px; horizontal-align: 0.5; text-color: @muted; }
-button selected { background-color: @surface; text-color: @accent; }
-textbox-console { expand: false; str: "┌─ COMMAND PALETTE  (｀・ω・´)"; text-color: @accent; vertical-align: 0.5; }
+window { location: center; width: 620px; padding: 14px 8px 8px; border: 0; border-radius: 8px; background-color: @paper; }
+mainbox { spacing: 8px; children: [ inputbar, listview, mode-switcher ]; }
+inputbar { children: [ textbox-search, entry, textbox-mood ]; spacing: 14px; padding: 8px 22px; }
+textbox-search { expand: false; str: "󰍉"; text-color: @accent; vertical-align: 0.5; }
+textbox-mood { expand: false; str: "(｀・ω・´)"; text-color: @muted; vertical-align: 0.5; }
+entry { placeholder: "Search"; placeholder-color: @muted; cursor-color: @accent; vertical-align: 0.5; }
+listview { lines: 7; spacing: 0; cycle: true; scrollbar: false; fixed-height: true; }
+/* The selection is a raised card. Rofi has no shadows, so the card and its shadow
+   are an SVG with a small margin for the shadow. */
+element { padding: 13px 22px; spacing: 14px; border: 0; cursor: pointer; }
+element selected { background-image: url("~/.config/graph-rice/current/rofi-row.svg", both); }
+element-icon { size: 22px; vertical-align: 0.5; cursor: inherit; }
+element-text { vertical-align: 0.5; text-color: inherit; cursor: inherit; }
+element selected.normal, element selected.active { text-color: @ink; }
+mode-switcher { expand: false; spacing: 0; }
+button { padding: 13px 8px; horizontal-align: 0.5; vertical-align: 0.5; text-color: @muted; cursor: pointer; }
+button selected { background-image: url("~/.config/graph-rice/current/rofi-tab.svg", both); text-color: @ink; }

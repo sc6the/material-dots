@@ -78,7 +78,14 @@ PanelWindow {
             toggle(name);
     }
 
+    // Keeps the last view while the panel animates closed.
+    property bool notificationsView: false
+
     onMenuChanged: {
+        if (menu === "notifications")
+            notificationsView = true;
+        else if (menu === "controls")
+            notificationsView = false;
         if (menu !== hoverMenu)
             hoverMenu = "";
     }
@@ -172,12 +179,11 @@ PanelWindow {
                     }
                 }
 
-                background: Rectangle {
-                    radius: Theme.cornerRadius
-                    color: workspace.hovered || workspace.visualFocus
-                           ? Theme.wash : "transparent"
-                    border.width: workspace.visualFocus ? 1 : 0
-                    border.color: Theme.accent
+                background: Highlight {
+                    strength: workspace.highlightStrength
+                    active: workspace.hovered || workspace.visualFocus
+                    pressed: workspace.down
+                    focused: workspace.visualFocus
                 }
 
                 onClicked: Quickshell.execDetached(["niri", "msg", "action", "focus-workspace", String(modelData.idx)])
@@ -286,28 +292,20 @@ PanelWindow {
         }
     }
 
-    PanelWindow {
+    MenuPopup {
         id: dock
         property bool pinned: false
         property bool open: false
         property bool mascotPickerOpen: false
         readonly property bool requested: open && bar.menu === ""
-        // No fade: niri blurs the whole surface at once, so fading content leaves a bare blurred box.
-        visible: requested
+        shown: requested
+        side: "center"
+        edgeOffset: bar.popupOffset
         screen: bar.screen
-        anchors.bottom: true
-        margins.bottom: bar.popupOffset
-        implicitWidth: Math.min(660, (screen?.width ?? 684) - 24)
-        implicitHeight: dockContents.implicitHeight + 32
-        color: "transparent"
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
+        panelWidth: Math.min(660, (screen?.width ?? 684) - 48)
+        panelHeight: dockContents.implicitHeight + 32
         WlrLayershell.namespace: "graph-dock"
         WlrLayershell.keyboardFocus: pinned && requested ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-        mask: Region {
-            width: dock.requested ? dock.width : 0
-            height: dock.height
-        }
         onVisibleChanged: if (!visible) mascotPickerOpen = false
 
         HoverHandler { id: dockHover }
@@ -317,10 +315,8 @@ PanelWindow {
             onTriggered: dock.open = false
         }
 
-        GlassPanel {
+        Item {
             anchors.fill: parent
-            terminalFrame: false
-            radius: Theme.panelRadius
             Keys.onEscapePressed: {
                 if (dock.mascotPickerOpen) {
                     dock.mascotPickerOpen = false;
@@ -473,14 +469,6 @@ PanelWindow {
                                     }
                                 }
                             }
-                            background: Rectangle {
-                                radius: Theme.cornerRadius
-                                color: shortcut.down ? Theme.surface
-                                       : shortcut.hovered || shortcut.visualFocus ? Theme.wash : "transparent"
-                                border.width: shortcut.visualFocus ? 1 : 0
-                                border.color: Theme.accent
-                                Behavior on color { ColorAnimation { duration: 130 } }
-                            }
                             onClicked: {
                                 dock.pinned = false;
                                 dock.open = false;
@@ -511,7 +499,7 @@ PanelWindow {
     WifiDropdown {
         id: wifiMenu
         screen: bar.screen
-        visible: bar.menu === "wifi"
+        shown: bar.menu === "wifi"
         bottomOffset: bar.popupOffset
         leftOffset: 12
         textFont: bar.menuFont
@@ -522,7 +510,7 @@ PanelWindow {
     BatteryDropdown {
         id: batteryMenu
         screen: bar.screen
-        visible: bar.menu === "battery" && (bar.battery?.isPresent ?? false)
+        shown: bar.menu === "battery" && (bar.battery?.isPresent ?? false)
         battery: bar.battery
         bottomOffset: bar.popupOffset
         rightOffset: 12
@@ -532,31 +520,27 @@ PanelWindow {
         id: controlsMenu
         acceptsFocus: bar.menuPinned
         screen: bar.screen
-        visible: bar.menu === "controls" || bar.menu === "notifications"
-        showNotifications: bar.menu === "notifications"
+        shown: bar.menu === "controls" || bar.menu === "notifications"
+        showNotifications: bar.notificationsView
         bottomOffset: bar.popupOffset
         telemetry: bar.telemetry
         onRefresh: bar.statusRefresh()
         onClose: bar.close()
     }
 
-    PanelWindow {
+    MenuPopup {
         id: tray
         readonly property real collapsedWidth: Math.max(112, trayRow.implicitWidth + 24)
-        visible: bar.menu === "tray" && trayItems.count > 0
+        shown: bar.menu === "tray" && trayItems.count > 0
         screen: bar.screen
-        anchors { bottom: true; right: true }
-        margins { bottom: bar.popupOffset; right: 12 }
-        exclusionMode: ExclusionMode.Ignore
-        implicitWidth: trayContext.active ? Math.max(264, collapsedWidth) : collapsedWidth
-        implicitHeight: trayContext.active ? 71 + trayContext.implicitHeight : 68
-        color: "transparent"
-        WlrLayershell.layer: WlrLayer.Overlay
+        side: "right"
+        edgeOffset: bar.popupOffset
+        panelWidth: trayContext.active ? Math.max(264, collapsedWidth) : collapsedWidth
+        panelHeight: trayContext.active ? 71 + trayContext.implicitHeight : 68
         WlrLayershell.namespace: "graph-tray-menu"
         WlrLayershell.keyboardFocus: bar.menuPinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         onVisibleChanged: if (!visible) trayContext.dismiss()
         HoverHandler { id: trayHover }
-        GlassPanel { anchors.fill: parent }
         GraphText {
             anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 8 }
             color: Theme.accent

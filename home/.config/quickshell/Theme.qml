@@ -8,7 +8,8 @@ QtObject {
     readonly property string home: Quickshell.env("HOME")
     readonly property string config: Quickshell.env("XDG_CONFIG_HOME") || home + "/.config"
     readonly property string cli: home + "/.local/bin/graph-theme"
-    readonly property int cornerRadius: 4
+    readonly property int cornerRadius: 6
+    readonly property int panelRadius: 8
     readonly property string family: "DotMatrix Mono Icons"
     property var palette: ({})
     property bool motionPaused: false

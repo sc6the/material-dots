@@ -24,7 +24,7 @@ Button {
         radius: Theme.cornerRadius
         color: control.down ? Theme.surface : control.hovered || control.selected || control.visualFocus
                ? Theme.wash : "transparent"
-        border.width: control.visualFocus || control.selected ? 1 : 0
+        border.width: control.visualFocus ? 1 : 0
         border.color: Theme.accent
         Behavior on color { ColorAnimation { duration: 130 } }
     }

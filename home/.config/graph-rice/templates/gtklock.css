@@ -35,7 +35,7 @@ window {
     min-height: 36px;
     padding: 0 11px;
     border: 1px solid $line;
-    border-radius: 4px;
+    border-radius: 6px;
     background: $surface;
     color: $ink;
     box-shadow: none;
@@ -54,7 +54,7 @@ window {
     min-height: 32px;
     padding: 0 11px;
     border: 1px solid $accent;
-    border-radius: 4px;
+    border-radius: 6px;
     background: $accent;
     color: $paper;
     text-shadow: none;

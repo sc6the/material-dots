@@ -21,6 +21,7 @@ ShellRoot {
         target: "graph"
         function wallpapers(): void { shell.toggle("gallery"); }
         function controls(): void { shell.toggle("controls"); }
+        function dock(): void { barLoader.item?.toggleDock(); }
         function refresh(): void { Theme.refresh(); }
         function close(): void { shell.menu = ""; }
         function state(): string {
@@ -106,6 +107,7 @@ ShellRoot {
     }
 
     Loader {
+        id: barLoader
         active: shell.mainScreen !== null
         sourceComponent: GraphBar {
             screen: shell.mainScreen

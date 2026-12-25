@@ -8,23 +8,27 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: panel
-    required property int topOffset
+    required property int bottomOffset
     required property bool showNotifications
+    required property bool acceptsFocus
     required property var telemetry
     readonly property var output: Pipewire.defaultAudioSink?.audio ?? null
     property int brightnessPreview: -1
+    readonly property bool containsPointer: panelHover.hovered || volume.pressed || brightness.pressed || panelMedia.scrubbing
     signal refresh()
     signal close()
 
-    anchors { top: true; right: true }
-    margins { top: topOffset; right: 12 }
+    anchors { bottom: true; right: true }
+    margins { bottom: bottomOffset; right: 12 }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "graph-controls"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: acceptsFocus ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     implicitWidth: 406
     implicitHeight: contents.implicitHeight + 30
     color: "transparent"
+
+    HoverHandler { id: panelHover }
 
     function run(command: var): void {
         if (!action.running) action.exec(command);
@@ -141,7 +145,7 @@ PanelWindow {
                     color: Theme.muted
                 }
                 ConsoleRule { Layout.fillWidth: true; section: "NOW PLAYING" }
-                DockMedia { Layout.fillWidth: true; expanded: panel.visible && !panel.showNotifications }
+                DockMedia { id: panelMedia; Layout.fillWidth: true; expanded: panel.visible && !panel.showNotifications }
             }
             ColumnLayout {
                 Layout.fillWidth: true

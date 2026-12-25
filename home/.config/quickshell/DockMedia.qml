@@ -17,6 +17,7 @@ ColumnLayout {
         ?? players.find(p => p.isPlaying) ?? players[0] ?? null
     readonly property var playingPlayer: player?.isPlaying ? player : players.find(p => p.isPlaying) ?? null
     property real playhead: 0
+    readonly property bool scrubbing: scrub.pressed
 
     function readPosition(): void { playhead = player?.position ?? 0; }
     function cycle(): void {
@@ -59,7 +60,7 @@ ColumnLayout {
             Layout.preferredHeight: 46
             radius: Theme.cornerRadius
             color: artworkHover.hovered ? Theme.surface : Theme.wash
-            border.color: Theme.line
+            border.width: 0
             clip: true
             GraphText { anchors.centerIn: parent; text: "󰓇"; color: Theme.accent; font.pixelSize: 23 }
             Image {
@@ -87,7 +88,7 @@ ColumnLayout {
             }
             GraphText {
                 Layout.fillWidth: true
-                text: media.player?.trackArtist || media.player?.identity || "Open an audio or video app to start"
+                text: media.player?.trackArtist || media.player?.identity || "Play something to start"
                 color: Theme.muted
                 elide: Text.ElideRight
             }

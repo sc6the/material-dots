@@ -10,8 +10,8 @@ import Quickshell.Wayland
 PanelWindow {
     id: popup
 
-    required property int topOffset
-    required property int rightOffset
+    required property int bottomOffset
+    required property int leftOffset
     required property font textFont
     property var networks: []
     property string message: ""
@@ -22,8 +22,8 @@ PanelWindow {
     signal closeRequested()
 
     visible: false
-    anchors { top: true; right: true }
-    margins { top: popup.topOffset; right: popup.rightOffset }
+    anchors { bottom: true; left: true }
+    margins { bottom: popup.bottomOffset; left: popup.leftOffset }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "graph-wifi-menu"
@@ -158,7 +158,7 @@ PanelWindow {
         id: surface
         anchors.fill: parent
         dense: true
-        radius: Theme.cornerRadius
+        radius: Theme.panelRadius
         Keys.onEscapePressed: popup.closeRequested()
 
         HoverHandler { id: menuHover; blocking: false }

@@ -16,3 +16,4 @@ MotionWallpaper 1.0 MotionWallpaper.qml
 TrayContextMenu 1.0 TrayContextMenu.qml
 MediaIsland 1.0 MediaIsland.qml
 DockMascot 1.0 DockMascot.qml
+BarButton 1.0 BarButton.qml

@@ -340,7 +340,7 @@ PanelWindow {
                 }
                 Repeater {
                     model: gallery.remote ? [] : [Theme.surface, Theme.wash, Theme.accent, Theme.second]
-                    Rectangle { required property color modelData; width: 14; height: 14; radius: Theme.cornerRadius; color: modelData; border.color: Theme.line }
+                    Rectangle { required property color modelData; width: 14; height: 14; radius: 4; color: modelData; border.color: Theme.line }
                 }
                 GraphButton {
                     text: applyProcess.running ? "Applying…" : gallery.remote ? "Download & apply" : "Apply wallpaper"

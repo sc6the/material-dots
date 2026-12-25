@@ -27,7 +27,7 @@ POSTERS = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "graph-ric
 GREETER = Path("/var/lib/graph-greeter")
 GREETER_COLORS = ("paper", "surface", "wash", "line", "ink", "muted", "accent", "second", "danger")
 OUTPUTS = ("niri.kdl", "foot.ini", "rofi.rasi", "gtk.css", "wlogout.css", "mako", "btop.theme", "swaylock",
-           "gtklock.css")
+           "gtklock.css", "folder.svg")
 
 
 def rgb(hue, lightness, saturation):

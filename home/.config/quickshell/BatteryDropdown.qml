@@ -11,15 +11,15 @@ PanelWindow {
     id: popup
 
     required property UPowerDevice battery
-    required property int topOffset
+    required property int bottomOffset
     required property int rightOffset
     required property font textFont
     readonly property bool containsPointer: menuHover.hovered
     readonly property int percent: battery ? Math.round(battery.percentage * 100) : 0
 
     visible: false
-    anchors { top: true; right: true }
-    margins { top: popup.topOffset; right: popup.rightOffset }
+    anchors { bottom: true; right: true }
+    margins { bottom: popup.bottomOffset; right: popup.rightOffset }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "graph-battery-menu"
@@ -55,7 +55,7 @@ PanelWindow {
     GlassPanel {
         anchors.fill: parent
         dense: true
-        radius: Theme.cornerRadius
+        radius: Theme.panelRadius
     }
 
     HoverHandler {

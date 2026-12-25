@@ -2,11 +2,10 @@ import QtQuick
 
 Rectangle {
     property bool dense: false
-    property bool terminalFrame: true
+    property bool terminalFrame: false
     color: dense ? Theme.sheet : Theme.glass
-    radius: Theme.cornerRadius
-    border.color: Theme.line
-    border.width: 1
+    radius: Theme.panelRadius
+    border.width: 0
     GraphText {
         visible: parent.terminalFrame
         anchors { top: parent.top; right: parent.right; margins: 4 }

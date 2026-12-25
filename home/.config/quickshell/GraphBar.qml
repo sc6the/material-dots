@@ -23,10 +23,17 @@ PanelWindow {
     readonly property var battery: UPower.displayDevice
     readonly property font menuFont: Qt.font({family: Theme.family, pixelSize: 16})
     readonly property int sideInset: 10
-    readonly property int topInset: 6
-    readonly property int popupOffset: height + 5
+    readonly property int bottomInset: 6
+    readonly property int popupOffset: bottomInset + height + 8
     readonly property bool dropdownOpen: menu !== "" && menu !== "gallery"
     property string selectedMascot: "cat"
+    // Name of the menu opened by hovering. Clicking its button clears this, which pins the menu.
+    property string hoverMenu: ""
+    // Niri focuses on-demand surfaces when they map, so hover menus must not ask for focus.
+    readonly property bool menuPinned: menu !== "" && hoverMenu === ""
+    readonly property bool menuHovered: networkButton.hovered || controlsButton.hovered || batteryButton.hovered
+        || trayButton.hovered || notificationsButton.hovered || wifiMenu.containsPointer
+        || batteryMenu.containsPointer || controlsMenu.containsPointer || trayHover.hovered
 
     Settings {
         id: dockPreferences
@@ -54,6 +61,35 @@ PanelWindow {
         dockPreferences.sync();
     }
 
+    function hoverOpen(name: string): void {
+        if (menu === name || dock.pinned || menu !== "" && menu !== hoverMenu)
+            return;
+        dock.open = false;
+        hoverMenu = name;
+        toggle(name);
+        if (hoverClose.running)
+            hoverClose.restart();
+    }
+
+    function clickMenu(name: string): void {
+        if (menu === name && hoverMenu === name)
+            hoverMenu = "";
+        else
+            toggle(name);
+    }
+
+    onMenuChanged: {
+        if (menu !== hoverMenu)
+            hoverMenu = "";
+    }
+
+    Timer {
+        id: hoverClose
+        interval: 270
+        running: bar.hoverMenu !== "" && !bar.menuHovered
+        onTriggered: bar.close()
+    }
+
     function toggleDock(): void {
         if (dock.pinned) {
             dock.pinned = false;
@@ -66,16 +102,17 @@ PanelWindow {
         }
     }
 
-    anchors { top: true; left: true; right: true }
-    margins { left: bar.sideInset; right: bar.sideInset; top: bar.topInset }
+    anchors { bottom: true; left: true; right: true }
+    margins { left: bar.sideInset; right: bar.sideInset; bottom: bar.bottomInset }
     implicitHeight: 40
     WlrLayershell.namespace: "graph-bar"
     color: "transparent"
 
     GlassPanel {
         terminalFrame: false
+        color: Qt.alpha(Theme.paper, .83) // same as foot's alpha
         anchors.fill: parent
-        radius: 8
+        radius: Theme.panelRadius
     }
 
     MouseArea {
@@ -87,12 +124,25 @@ PanelWindow {
 
     RowLayout {
         anchors { left: parent.left; right: dockTrigger.left; top: parent.top; bottom: parent.bottom
-                  leftMargin: 8; rightMargin: 14 }
+                  leftMargin: 5; rightMargin: 14 }
         spacing: 5
+        BarButton {
+            text: "󰐥"
+            Accessible.name: "Session options"
+            onClicked: { bar.close(); Quickshell.execDetached([Theme.home + "/.local/bin/graph-logout"]); }
+        }
+        BarButton {
+            id: networkButton
+            text: bar.telemetry.wired ? "󰈀" : bar.telemetry.wifi ? "󰖩" : "󰖪"
+            selected: bar.menu === "wifi"
+            Accessible.name: "Network"
+            onHoveredChanged: if (hovered) bar.hoverOpen("wifi")
+            onClicked: bar.clickMenu("wifi")
+        }
         Repeater {
             model: bar.workspaces.filter(w => w.output === (bar.focusedOutput || bar.screen?.name))
                           .sort((a, b) => a.idx - b.idx)
-            GraphButton {
+            BarButton {
                 id: workspace
                 required property var modelData
                 text: modelData.name || String(modelData.idx).padStart(2, "0")
@@ -102,11 +152,11 @@ PanelWindow {
 
                 contentItem: Item {
                     implicitWidth: Math.max(19, indexLabel.implicitWidth)
-                    implicitHeight: indexLabel.implicitHeight + 5
+                    implicitHeight: indexLabel.implicitHeight + 6
 
                     GraphText {
                         id: indexLabel
-                        anchors { top: parent.top; horizontalCenter: parent.horizontalCenter }
+                        anchors.centerIn: parent
                         text: workspace.text
                         font.bold: workspace.selected
                         color: workspace.selected ? Theme.ink : Theme.muted
@@ -125,7 +175,9 @@ PanelWindow {
                 background: Rectangle {
                     radius: Theme.cornerRadius
                     color: workspace.hovered || workspace.visualFocus
-                           ? Qt.alpha(Theme.wash, .65) : "transparent"
+                           ? Theme.wash : "transparent"
+                    border.width: workspace.visualFocus ? 1 : 0
+                    border.color: Theme.accent
                 }
 
                 onClicked: Quickshell.execDetached(["niri", "msg", "action", "focus-workspace", String(modelData.idx)])
@@ -153,58 +205,56 @@ PanelWindow {
         onClicked: bar.toggleDock()
         HoverHandler {
             id: dockTriggerHover
-            onHoveredChanged: if (hovered && !bar.menu) dock.open = true
+            onHoveredChanged: {
+                if (!hovered) return;
+                if (bar.hoverMenu) bar.close();
+                if (!bar.menu) dock.open = true;
+            }
         }
     }
 
     Row {
         id: modules
-        anchors { right: parent.right; rightMargin: 7; verticalCenter: parent.verticalCenter }
+        anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter }
         spacing: 3
-        GraphButton {
+        BarButton {
             visible: bar.width >= 970
             text: "󰍛 " + (bar.telemetry.memory !== undefined ? bar.telemetry.memory + "%" : "—")
             Accessible.name: "System monitor"
             onClicked: Quickshell.execDetached(["foot", Theme.home + "/.local/bin/graph-btop"])
         }
-        GraphButton {
+        BarButton {
+            id: controlsButton
             text: bar.outputAudio?.muted ? "󰖁" : (bar.outputAudio ? "󰕾 " + Math.round(bar.outputAudio.volume * 100) + "%" : "󰕾")
             Accessible.name: "Audio and brightness"
             selected: bar.menu === "controls"
-            onClicked: bar.toggle("controls")
+            onHoveredChanged: if (hovered) bar.hoverOpen("controls")
+            onClicked: bar.clickMenu("controls")
         }
-        GraphButton {
+        BarButton {
             id: batteryButton
             visible: bar.battery?.isPresent ?? false
             text: "󰁹 " + Math.round((bar.battery?.percentage ?? 0) * 100) + "%"
             selected: bar.menu === "battery"
             Accessible.name: "Battery and power profiles"
-            onClicked: bar.toggle("battery")
+            onHoveredChanged: if (hovered) bar.hoverOpen("battery")
+            onClicked: bar.clickMenu("battery")
         }
-        GraphButton {
+        BarButton {
             id: trayButton
             visible: trayItems.count > 0
             text: "󰍜 " + trayItems.count
             selected: bar.menu === "tray"
             Accessible.name: "System tray"
-            onClicked: bar.toggle("tray")
+            onHoveredChanged: if (hovered) bar.hoverOpen("tray")
+            onClicked: bar.clickMenu("tray")
         }
-        GraphButton {
-            id: networkButton
-            text: bar.telemetry.wired ? "󰈀" : bar.telemetry.wifi ? "󰖩" : "󰖪"
-            selected: bar.menu === "wifi"
-            Accessible.name: "Network"
-            onClicked: bar.toggle("wifi")
-        }
-        GraphButton {
+        BarButton {
+            id: notificationsButton
             text: "󰂚" + (bar.telemetry.notifications ? " " + bar.telemetry.notifications : "")
             Accessible.name: "Notifications"
-            onClicked: bar.toggle("notifications")
-        }
-        GraphButton {
-            text: "󰐥"
-            Accessible.name: "Session options"
-            onClicked: { bar.close(); Quickshell.execDetached([Theme.home + "/.local/bin/graph-logout"]); }
+            onHoveredChanged: if (hovered) bar.hoverOpen("notifications")
+            onClicked: bar.clickMenu("notifications")
         }
     }
 
@@ -214,7 +264,7 @@ PanelWindow {
             id: dismissLayer
             required property var modelData
             screen: modelData
-            visible: bar.dropdownOpen
+            visible: bar.dropdownOpen && bar.hoverMenu === ""
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Top
@@ -224,7 +274,7 @@ PanelWindow {
             mask: Region {
                 intersection: Intersection.Xor
                 x: bar.sideInset
-                y: bar.topInset
+                y: dismissLayer.height - bar.bottomInset - bar.height
                 width: dismissLayer.screen === bar.screen ? bar.width : 0
                 height: bar.height
             }
@@ -242,12 +292,12 @@ PanelWindow {
         property bool open: false
         property bool mascotPickerOpen: false
         readonly property bool requested: open && bar.menu === ""
-        property real reveal: requested ? 1 : 0
-        visible: requested || reveal > 0
+        // No fade: niri blurs the whole surface at once, so fading content leaves a bare blurred box.
+        visible: requested
         screen: bar.screen
-        anchors.top: true
-        margins.top: bar.height + 5
-        implicitWidth: Math.min(Math.max(714, Math.ceil(shortcutRow.implicitWidth) + 32), (screen?.width ?? 740) - 24)
+        anchors.bottom: true
+        margins.bottom: bar.popupOffset
+        implicitWidth: Math.min(660, (screen?.width ?? 684) - 24)
         implicitHeight: dockContents.implicitHeight + 32
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
@@ -258,7 +308,6 @@ PanelWindow {
             width: dock.requested ? dock.width : 0
             height: dock.height
         }
-        Behavior on reveal { NumberAnimation { duration: 220; easing.type: Easing.InOutCubic } }
         onVisibleChanged: if (!visible) mascotPickerOpen = false
 
         HoverHandler { id: dockHover }
@@ -270,6 +319,8 @@ PanelWindow {
 
         GlassPanel {
             anchors.fill: parent
+            terminalFrame: false
+            radius: Theme.panelRadius
             Keys.onEscapePressed: {
                 if (dock.mascotPickerOpen) {
                     dock.mascotPickerOpen = false;
@@ -278,29 +329,38 @@ PanelWindow {
                     bar.toggleDock();
                 }
             }
-            opacity: dock.reveal
-            transform: Translate { y: -7 * (1 - dock.reveal) }
             ColumnLayout {
                 id: dockContents
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
-                spacing: 9
+                spacing: 12
                 Item {
                     Layout.fillWidth: true
-                    implicitHeight: Math.max(dockTitle.implicitHeight + 2, mascotButton.implicitHeight)
+                    implicitHeight: Math.max(dockClock.implicitHeight, mascotButton.implicitHeight)
 
-                    GraphText {
-                        id: dockTitle
-                        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                        text: dock.width < 430 ? "┌─ DOCK" : "┌─ COMMAND DOCK"
-                        color: Theme.accent
-                        font.bold: true
-                    }
-                    GraphText {
-                        id: dockClock
-                        anchors.centerIn: parent
-                        text: Qt.formatDateTime(bar.now, dock.width < 540 ? "HH:mm" : "HH:mm  ·  ddd dd MMM")
-                        color: Theme.ink
-                        font.bold: true
+                    Row {
+                        anchors { left: parent.left; leftMargin: 2; verticalCenter: parent.verticalCenter }
+                        spacing: 14
+                        GraphText {
+                            id: dockClock
+                            text: Qt.formatDateTime(bar.now, "HH:mm")
+                            font.pixelSize: 32
+                            font.bold: true
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+                            GraphText {
+                                text: Qt.formatDateTime(bar.now, "dddd")
+                                color: Theme.accent
+                                font.pixelSize: 13
+                                font.bold: true
+                            }
+                            GraphText {
+                                text: Qt.formatDateTime(bar.now, "d MMMM")
+                                color: Theme.muted
+                                font.pixelSize: 13
+                            }
+                        }
                     }
                     Row {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
@@ -308,16 +368,15 @@ PanelWindow {
 
                         GraphText {
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: dock.pinned && dock.width >= 540
+                            visible: dock.pinned
                             text: "󰐃"
                             color: Theme.muted
                             Accessible.name: "Dock pinned"
                         }
                         GraphButton {
                             id: mascotButton
-                            text: dock.width < 480 ? "Mascot" : "󰄛  Mascot"
-                            padding: 5
-                            horizontalPadding: 8
+                            text: "󰄛"
+                            hint: Accessible.name
                             selected: dock.mascotPickerOpen
                             Accessible.name: "Choose dock mascot"
                             onClicked: dock.mascotPickerOpen = !dock.mascotPickerOpen
@@ -373,23 +432,55 @@ PanelWindow {
                         }
                     }
                 }
-                RowLayout {
-                    id: shortcutRow
+                GridLayout {
                     Layout.fillWidth: true
+                    columns: dock.width < 400 ? 2 : 4
+                    uniformCellWidths: true
+                    columnSpacing: 8
+                    rowSpacing: 8
                     Repeater {
                         id: shortcutRepeater
                         model: [
-                            {label: "󰆍  Terminal", cmd: ["foot"]},
-                            {label: "󰉋  Files", cmd: ["thunar"]},
-                            {label: "󰖲  Windows", cmd: ["rofi", "-show", "window"]},
-                            {label: "󰸉  Wallpapers", menu: "gallery"},
-                            {label: "󰒓  Controls", menu: "controls"},
-                            {label: "󰹑  Capture", cmd: ["niri", "msg", "action", "screenshot"]}
+                            {icon: "󰉋", label: "Files", cmd: ["thunar"]},
+                            {icon: "󰖲", label: "Windows", cmd: ["rofi", "-show", "window"]},
+                            {icon: "󰸉", label: "Wallpapers", menu: "gallery"},
+                            {icon: "󰒓", label: "Controls", menu: "controls"},
+                            {icon: "󰖟", label: "Browser", cmd: ["librewolf"]},
+                            {icon: "󰙯", label: "Discord", cmd: ["vesktop"]},
+                            {icon: "󰓇", label: "Spotify", cmd: ["spotify-launcher"]},
+                            {icon: "󰍛", label: "System", cmd: ["foot", Theme.home + "/.local/bin/graph-btop"]}
                         ]
                         GraphButton {
+                            id: shortcut
                             required property var modelData
                             Layout.fillWidth: true
                             text: modelData.label
+                            implicitHeight: 72
+                            contentItem: Item {
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    GraphText {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: shortcut.modelData.icon
+                                        color: Theme.accent
+                                        font.pixelSize: 24
+                                    }
+                                    GraphText {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: shortcut.text
+                                        font.pixelSize: 12
+                                    }
+                                }
+                            }
+                            background: Rectangle {
+                                radius: Theme.cornerRadius
+                                color: shortcut.down ? Theme.surface
+                                       : shortcut.hovered || shortcut.visualFocus ? Theme.wash : "transparent"
+                                border.width: shortcut.visualFocus ? 1 : 0
+                                border.color: Theme.accent
+                                Behavior on color { ColorAnimation { duration: 130 } }
+                            }
                             onClicked: {
                                 dock.pinned = false;
                                 dock.open = false;
@@ -399,40 +490,51 @@ PanelWindow {
                         }
                     }
                 }
-                ConsoleRule { Layout.fillWidth: true; section: "NOW PLAYING" }
-                DockMedia {
-                    id: dockPlayer
+                Rectangle {
                     Layout.fillWidth: true
-                    expanded: dock.requested
-                    allowOpen: true
-                    sleepingMascot: dockTrigger.sleepingMascot
+                    implicitHeight: dockPlayer.implicitHeight + 20
+                    radius: Theme.cornerRadius
+                    color: Qt.alpha(Theme.wash, .5)
+                    border.width: 0
+                    DockMedia {
+                        id: dockPlayer
+                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 10 }
+                        expanded: dock.requested
+                        allowOpen: true
+                        sleepingMascot: dockTrigger.sleepingMascot
+                    }
                 }
             }
         }
     }
 
     WifiDropdown {
+        id: wifiMenu
         screen: bar.screen
         visible: bar.menu === "wifi"
-        topOffset: bar.popupOffset
-        rightOffset: 12
+        bottomOffset: bar.popupOffset
+        leftOffset: 12
         textFont: bar.menuFont
         onCloseRequested: bar.close()
         onNetworkChanged: bar.statusRefresh()
+        onPasswordNetworkChanged: if (passwordNetwork) bar.hoverMenu = ""
     }
     BatteryDropdown {
+        id: batteryMenu
         screen: bar.screen
         visible: bar.menu === "battery" && (bar.battery?.isPresent ?? false)
         battery: bar.battery
-        topOffset: bar.popupOffset
+        bottomOffset: bar.popupOffset
         rightOffset: 12
         textFont: bar.menuFont
     }
     ControlPanel {
+        id: controlsMenu
+        acceptsFocus: bar.menuPinned
         screen: bar.screen
         visible: bar.menu === "controls" || bar.menu === "notifications"
         showNotifications: bar.menu === "notifications"
-        topOffset: bar.popupOffset
+        bottomOffset: bar.popupOffset
         telemetry: bar.telemetry
         onRefresh: bar.statusRefresh()
         onClose: bar.close()
@@ -443,16 +545,17 @@ PanelWindow {
         readonly property real collapsedWidth: Math.max(112, trayRow.implicitWidth + 24)
         visible: bar.menu === "tray" && trayItems.count > 0
         screen: bar.screen
-        anchors { top: true; right: true }
-        margins { top: bar.popupOffset; right: 12 }
+        anchors { bottom: true; right: true }
+        margins { bottom: bar.popupOffset; right: 12 }
         exclusionMode: ExclusionMode.Ignore
         implicitWidth: trayContext.active ? Math.max(264, collapsedWidth) : collapsedWidth
         implicitHeight: trayContext.active ? 71 + trayContext.implicitHeight : 68
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "graph-tray-menu"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        WlrLayershell.keyboardFocus: bar.menuPinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         onVisibleChanged: if (!visible) trayContext.dismiss()
+        HoverHandler { id: trayHover }
         GlassPanel { anchors.fill: parent }
         GraphText {
             anchors { top: parent.top; horizontalCenter: parent.horizontalCenter; topMargin: 8 }

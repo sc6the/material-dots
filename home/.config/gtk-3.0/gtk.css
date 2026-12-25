@@ -1,8 +1,8 @@
 @import url("../graph-rice/current/gtk.css");
 @import url("thunar-graph.css");
 
-window.csd, window.csd decoration, headerbar { border-radius: 4px; }
-button, entry, scrollbar slider, menu, popover.background { border-radius: 4px; }
+window.csd, window.csd decoration, headerbar { border-radius: 8px; }
+button, entry, scrollbar slider, menu, popover.background { border-radius: 6px; }
 
 window.background, .view, textview text { background-color: @graph_canvas; color: @graph_text; }
 headerbar, menubar, menu, popover.background, statusbar {

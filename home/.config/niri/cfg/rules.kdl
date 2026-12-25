@@ -1,5 +1,5 @@
 window-rule {
-    geometry-corner-radius 4
+    geometry-corner-radius 8
     clip-to-geometry true
     draw-border-with-background false
     background-effect {
@@ -7,7 +7,6 @@ window-rule {
         xray false
     }
 }
-
 
 
 // Foot controls its own background opacity so text stays solid.
@@ -35,7 +34,8 @@ layer-rule {
 }
 
 layer-rule {
-    match namespace="^(graph-bar|graph-tray-menu|graph-dock|graph-gallery|graph-controls|graph-wifi-menu|graph-battery-menu|rofi|logout_dialog|notifications)$"
+    match namespace="^(graph-bar|graph-tray-menu|graph-dock|graph-gallery|graph-controls|graph-wifi-menu|graph-battery-menu|rofi|notifications)$"
+    geometry-corner-radius 8
     background-effect {
         blur true
         xray false
@@ -62,4 +62,32 @@ window-rule {
     match app-id="^omasnap$"
     open-floating true
     opacity 1.0
+}
+
+// Fullscreen, so it keeps square corners.
+layer-rule {
+    match namespace="^logout_dialog$"
+    background-effect {
+        blur true
+        xray false
+    }
+}
+
+// Same shadow as windows for the bar and its menus.
+layer-rule {
+    match namespace="^(graph-bar|graph-tray-menu|graph-dock|graph-gallery|graph-controls|graph-wifi-menu|graph-battery-menu)$"
+    shadow {
+        on
+        softness 30
+        spread 4
+        offset x=0 y=8
+        color "#000000b0"
+    }
+}
+
+// Fade inactive windows. Keep this last: later opacity rules win.
+// is-active, not is-focused, so opening rofi or a bar menu doesn't fade every window.
+window-rule {
+    match is-active=false
+    opacity 0.8
 }

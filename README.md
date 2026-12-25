@@ -1,7 +1,7 @@
 # Material dots
 
-A dark Niri desktop for CachyOS with a Quickshell bar, translucent panels,
-and a palette derived from your wallpaper. The config and commands use the Graph name.
+A dark Niri desktop for CachyOS with a Quickshell bar at the bottom, borderless
+translucent panels with soft shadows, and a palette derived from your wallpaper. The config and commands use the Graph name.
 
 ## Screenshots
 
@@ -10,9 +10,9 @@ and a palette derived from your wallpaper. The config and commands use the Graph
 ### Mascot and command dock
 
 Click the kaomoji in the center of the bar to pin the command dock. Choose
-**Mascot** to open the picker and switch between Cat, Bunny, Bear, and Classic.
+the cat button to open the picker and switch between Cat, Bunny, Bear, and Classic.
 
-![Command dock below the mascot](screenshots/mascot-dock.png)
+![Command dock above the mascot](screenshots/mascot-dock.png)
 ![Mascot picker with the four available characters](screenshots/mascot-menu.png)
 
 ### Wallpaper variants
@@ -61,7 +61,12 @@ Super + Shift + S uses a separately installed `~/.local/bin/omasnap`, built from
 
 ## Desktop controls
 
-Click the volume indicator for volume and brightness sliders. The command dock
+Hover the volume indicator for volume and brightness sliders. Wi-Fi, battery,
+tray, and notifications open the same way. Click an icon to keep its menu open.
+
+The command dock has shortcuts for files, windows, wallpapers, and controls, and
+launches LibreWolf, Vesktop, Spotify (`spotify-launcher`), and btop. Edit the
+list in `GraphBar.qml` to use other apps. The dock
 has a seek slider, track and artwork display, playback controls, and a picker
 for local audio files. If several media players are open, use the player switch
 button to choose which one the dock controls.
@@ -69,7 +74,6 @@ button to choose which one the dock controls.
 | Input | Action |
 | --- | --- |
 | Hover the centered kaomoji | Open the command dock, media player, and quick actions |
-| Capture in the dock | Start Niri’s screenshot selector |
 | Click the centered kaomoji | Pin or unpin the dock |
 | Super + D | Applications |
 | Super + Ctrl + W | Windows |
@@ -101,7 +105,7 @@ The wallpaper, Quickshell, Niri, and Mako update during a wallpaper switch.
 New Foot windows read the full palette. Existing Foot windows running local
 Fish update their ANSI and background colors when they reach the next prompt.
 Reopen an existing GTK app, Rofi, wlogout, or btop to reread its generated
-theme. Choose **Mascot** in the command dock to set the kaomoji and Fastfetch
+theme. Use the cat button in the command dock to set the kaomoji and Fastfetch
 portrait. The picker includes Cat, Bunny, Bear, and Classic.
 The Fish greeting shows your name, a kaomoji, and the local date and time
 with English weekday and month names. Set `GRAPH_QUIET=1` to skip it.
@@ -112,4 +116,13 @@ frame. Piped output uses the matching ASCII drawing.
 ## Thunar
 
 Thunar uses the included GTK 3 theme and its dedicated sidebar and file-view
-styles. Restart Thunar after switching wallpapers to pick up the palette.
+styles. The Graph icon theme tints folders with the wallpaper’s accent color.
+Restart Thunar after switching wallpapers to pick up the palette.
+
+Select the icon theme and hide the menu bar, which moves its entries to a toolbar
+button:
+
+```sh
+gsettings set org.gnome.desktop.interface icon-theme Graph
+xfconf-query -c thunar -p /last-menubar-visible -n -t bool -s false
+```

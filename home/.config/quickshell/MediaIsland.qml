@@ -4,7 +4,7 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell.Io
 
-GraphButton {
+MaterialButton {
     id: island
     required property var player
     required property int outputId
@@ -71,7 +71,7 @@ GraphButton {
 
     Process {
         id: spectrum
-        command: [Theme.home + "/.local/bin/graph-spectrum"]
+        command: [Theme.home + "/.local/bin/material-spectrum"]
         Component.onCompleted: running = island.playing
         stdout: SplitParser {
             onRead: line => {
@@ -130,7 +130,7 @@ GraphButton {
                 Layout.preferredHeight: 22
                 clip: true
 
-                GraphText {
+                MaterialText {
                     anchors.centerIn: parent
                     text: "󰎈"
                     font.pixelSize: 16
@@ -161,7 +161,7 @@ GraphButton {
                     id: titleRun
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 24
-                    GraphText {
+                    MaterialText {
                         id: title
                         text: island.displayedTrack
                         color: island.visualFocus ? Theme.accent : Theme.ink
@@ -177,7 +177,7 @@ GraphButton {
                             }
                         }
                     }
-                    GraphText {
+                    MaterialText {
                         visible: viewport.overflow
                         text: title.text
                         font: title.font

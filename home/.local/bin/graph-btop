@@ -1,2 +1,0 @@
-#!/bin/sh
-exec btop --themes-dir "${XDG_CONFIG_HOME:-$HOME/.config}/graph-rice/current" "$@"

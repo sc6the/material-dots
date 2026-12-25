@@ -1,0 +1,14 @@
+@define-color paper $paper;
+@define-color surface $surface;
+@define-color wash $wash;
+@define-color line $line;
+@define-color ink $ink;
+@define-color accent $accent;
+button { font-family: "$font", "FiraCode Nerd Font Mono", monospace; }
+/* Symbols that match the font pack. */
+#lock { background-image: -gtk-recolor(url("../../wlogout/icons/$icons-lock-symbolic.svg")); }
+#logout { background-image: -gtk-recolor(url("../../wlogout/icons/$icons-logout-symbolic.svg")); }
+#suspend { background-image: -gtk-recolor(url("../../wlogout/icons/$icons-suspend-symbolic.svg")); }
+#hibernate { background-image: -gtk-recolor(url("../../wlogout/icons/$icons-hibernate-symbolic.svg")); }
+#reboot { background-image: -gtk-recolor(url("../../wlogout/icons/$icons-reboot-symbolic.svg")); }
+#shutdown { background-image: -gtk-recolor(url("../../wlogout/icons/$icons-shutdown-symbolic.svg")); }

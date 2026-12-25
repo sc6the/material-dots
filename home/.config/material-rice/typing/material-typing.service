@@ -1,0 +1,28 @@
+[Unit]
+Description=Key press counter for the dock mascot
+
+[Service]
+ExecStart=/usr/local/lib/material-typing
+Restart=on-failure
+RestartSec=5
+# An unprivileged throwaway user that can read keyboards and nothing else, with no network.
+DynamicUser=yes
+SupplementaryGroups=input
+RuntimeDirectory=material-typing
+RuntimeDirectoryMode=0755
+UMask=0022
+DevicePolicy=closed
+DeviceAllow=char-input r
+PrivateNetwork=yes
+RestrictAddressFamilies=none
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

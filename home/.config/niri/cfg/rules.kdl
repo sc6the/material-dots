@@ -29,12 +29,12 @@ window-rule {
 }
 
 layer-rule {
-    match namespace="^graph-wallpaper$"
+    match namespace="^material-wallpaper$"
     place-within-backdrop true
 }
 
 layer-rule {
-    match namespace="^(graph-bar|graph-gallery|notifications)$"
+    match namespace="^(material-bar|material-gallery|notifications)$"
     geometry-corner-radius 8
     background-effect {
         blur true
@@ -75,7 +75,7 @@ layer-rule {
 
 // Animated bar menus set their own blur region and draw their own shadow (MenuPopup.qml).
 layer-rule {
-    match namespace="^(graph-tray-menu|graph-dock|graph-controls|graph-wifi-menu|graph-battery-menu)$"
+    match namespace="^(material-tray-menu|material-dock|material-controls|material-wifi-menu|material-battery-menu)$"
     background-effect {
         xray false
     }
@@ -83,7 +83,7 @@ layer-rule {
 
 // Same shadow as windows for the bar and the gallery.
 layer-rule {
-    match namespace="^(graph-bar|graph-gallery)$"
+    match namespace="^(material-bar|material-gallery)$"
     shadow {
         on
         softness 30

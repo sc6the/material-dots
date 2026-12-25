@@ -1,21 +1,21 @@
-@import url("../graph-rice/current/gtk.css");
-@import url("thunar-graph.css");
+@import url("../material-rice/current/gtk.css");
+@import url("thunar-material.css");
 
 window.csd, window.csd decoration, headerbar { border-radius: 8px; }
 button, entry, scrollbar slider, menu, popover.background { border-radius: 6px; }
 
-window.background, .view, textview text { background-color: @graph_canvas; color: @graph_text; }
+window.background, .view, textview text { background-color: @material_canvas; color: @material_text; }
 headerbar, menubar, menu, popover.background, statusbar {
     background-image: none;
-    background-color: @graph_panel;
-    color: @graph_text;
+    background-color: @material_panel;
+    color: @material_text;
 }
 .view:selected, menuitem:hover {
     background-color: alpha(black, 0.24);
     color: @accent_color;
 }
 textview text selection {
-    background-color: @graph_selection;
-    color: @graph_text;
+    background-color: @material_selection;
+    color: @material_text;
 }
-scrollbar slider { background-color: @graph_line; min-width: 6px; min-height: 6px; }
+scrollbar slider { background-color: @material_line; min-width: 6px; min-height: 6px; }

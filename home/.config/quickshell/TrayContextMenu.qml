@@ -61,7 +61,7 @@ StackView {
 
             ConsoleRule { Layout.fillWidth: true; section: "ACTIONS" }
 
-            GraphButton {
+            MaterialButton {
                 Layout.fillWidth: true
                 visible: page.nested
                 text: "‹ Back"
@@ -94,7 +94,7 @@ StackView {
                         color: Theme.line
                     }
 
-                    GraphButton {
+                    MaterialButton {
                         id: button
                         anchors.fill: parent
                         visible: !row.entry.isSeparator
@@ -112,7 +112,7 @@ StackView {
                                 Layout.preferredHeight: 16
                                 fillMode: Image.PreserveAspectFit
                             }
-                            GraphText {
+                            MaterialText {
                                 visible: text !== ""
                                 color: Theme.accent
                                 text: {
@@ -124,14 +124,14 @@ StackView {
                                     }
                                 }
                             }
-                            GraphText {
+                            MaterialText {
                                 Layout.fillWidth: true
                                 font: button.font
                                 text: button.text
                                 elide: Text.ElideRight
                                 color: button.enabled ? Theme.ink : Theme.muted
                             }
-                            GraphText {
+                            MaterialText {
                                 visible: row.entry.hasChildren
                                 text: "›"
                                 color: Theme.accent

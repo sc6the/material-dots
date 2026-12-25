@@ -46,7 +46,7 @@ Item {
         onErrorOccurred: (error, description) => {
             motion.ready = false;
             motion.playbackError = description || "Could not decode this video.";
-            console.warn("Graph motion wallpaper:", description);
+            console.warn("Material motion wallpaper:", description);
         }
     }
 }

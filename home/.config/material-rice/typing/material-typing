@@ -1,0 +1,61 @@
+#!/usr/bin/python3 -I
+"""Count ordinary key presses for the dock mascot, skipping Super, Ctrl and anything pressed with them.
+
+Only a running total is published. Which keys were pressed is never stored, logged or sent anywhere.
+"""
+import glob
+import os
+import select
+import struct
+
+EVENT = struct.Struct("llHHi")
+EV_KEY = 1
+KEY_A, KEY_ENTER = 30, 28
+SHORTCUT_KEYS = {29, 97, 125, 126}  # Left and right Ctrl, left and right Super.
+OUTPUT = "/run/material-typing/count"
+
+
+def is_keyboard(path):
+    try:
+        with open(f"/sys/class/input/{os.path.basename(path)}/device/capabilities/key") as file:
+            low = int(file.read().split()[-1], 16)
+    except (OSError, ValueError, IndexError):
+        return False
+    return bool(low >> KEY_A & 1 and low >> KEY_ENTER & 1)
+
+
+def main():
+    devices, held, count = {}, {}, 0
+    output = os.open(OUTPUT, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+    os.pwrite(output, b"%020d\n" % count, 0)
+    while True:
+        # Checked again every few seconds, for keyboards plugged in later.
+        for path in glob.glob("/dev/input/event*"):
+            if path not in devices.values() and is_keyboard(path):
+                try:
+                    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+                except OSError:
+                    continue
+                devices[fd], held[fd] = path, set()
+        for fd in select.select(list(devices), [], [], 5)[0]:
+            try:
+                data = os.read(fd, EVENT.size * 64)
+            except BlockingIOError:
+                continue
+            except OSError:
+                os.close(fd)
+                del devices[fd], held[fd]
+                continue
+            before = count
+            for _, _, kind, code, value in EVENT.iter_unpack(data):
+                if kind != EV_KEY:
+                    continue
+                if code in SHORTCUT_KEYS:
+                    (held[fd].add if value else held[fd].discard)(code)
+                elif value and not any(held.values()):
+                    count += 1
+            if count != before:
+                os.pwrite(output, b"%020d\n" % count, 0)
+
+
+main()

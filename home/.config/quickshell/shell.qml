@@ -13,14 +13,32 @@ ShellRoot {
     property var telemetry: ({})
     property string menu: ""
     property var primaryWallpaper: null
+    // Workspaces showing the desktop: the wallpaper is raised over their windows, which stay where they are.
+    property var clearedWorkspaces: []
+    property bool overviewOpen: false
     readonly property var mainScreen: Quickshell.screens[0] ?? null
 
     function toggle(name: string): void { menu = menu === name ? "" : name; }
+    function toggleDesktop(): void {
+        const output = workspaces.find(ws => ws.is_focused)?.output ?? focusedOutput;
+        const workspace = workspaces.find(ws => ws.is_active && ws.output === output);
+        if (!workspace)
+            return;
+        if (clearedWorkspaces.includes(workspace.id))
+            restoreDesktop(workspace.id);
+        else if (Object.values(windows).some(w => w.workspace_id === workspace.id))
+            clearedWorkspaces = clearedWorkspaces.concat(workspace.id);
+    }
+    function restoreDesktop(id: int): void {
+        if (clearedWorkspaces.includes(id))
+            clearedWorkspaces = clearedWorkspaces.filter(cleared => cleared !== id);
+    }
 
     IpcHandler {
-        target: "graph"
+        target: "material"
         function wallpapers(): void { shell.toggle("gallery"); }
         function controls(): void { shell.toggle("controls"); }
+        function desktop(): void { shell.toggleDesktop(); }
         function dock(): void { barLoader.item?.toggleDock(); }
         function refresh(): void { Theme.refresh(); }
         function close(): void { shell.menu = ""; }
@@ -46,6 +64,15 @@ ShellRoot {
                 if (event.WorkspacesChanged) {
                     shell.workspaces = event.WorkspacesChanged.workspaces;
                     shell.focusedOutput = shell.workspaces.find(ws => ws.is_focused)?.output ?? "";
+                    shell.clearedWorkspaces = shell.clearedWorkspaces.filter(id => shell.workspaces.some(ws => ws.id === id));
+                } else if (event.WorkspaceActiveWindowChanged) {
+                    // Opening, closing or switching to a window brings them all back.
+                    const change = event.WorkspaceActiveWindowChanged;
+                    shell.workspaces = shell.workspaces.map(ws => ws.id === change.workspace_id
+                        ? Object.assign({}, ws, {active_window_id: change.active_window_id}) : ws);
+                    shell.restoreDesktop(change.workspace_id);
+                } else if (event.OverviewOpenedOrClosed) {
+                    shell.overviewOpen = event.OverviewOpenedOrClosed.is_open;
                 } else if (event.WorkspaceActivated) {
                     const activated = event.WorkspaceActivated;
                     const target = shell.workspaces.find(ws => ws.id === activated.id);
@@ -63,6 +90,12 @@ ShellRoot {
                     shell.windows = Object.assign({}, shell.windows, {[w.id]: w});
                     if (w.is_focused)
                         shell.focusedWindow = w.id;
+                } else if (event.WindowLayoutsChanged) {
+                    const resized = Object.assign({}, shell.windows);
+                    for (const [id, layout] of event.WindowLayoutsChanged.changes)
+                        if (resized[id])
+                            resized[id] = Object.assign({}, resized[id], {layout: layout});
+                    shell.windows = resized;
                 } else if (event.WindowFocusChanged) {
                     shell.focusedWindow = event.WindowFocusChanged.id;
                     if (shell.focusedWindow !== null && ["wifi", "battery", "tray"].includes(shell.menu))
@@ -84,7 +117,7 @@ ShellRoot {
         stdout: StdioCollector {
             onStreamFinished: {
                 try { shell.telemetry = JSON.parse(text); }
-                catch (error) { console.warn("Graph status:", error); }
+                catch (error) { console.warn("Material status:", error); }
             }
         }
     }
@@ -94,6 +127,11 @@ ShellRoot {
         model: Quickshell.screens
         delegate: WallpaperSurface {
             id: wallpaperSurface
+            readonly property var workspace: shell.workspaces.find(ws => ws.is_active && ws.output === screen?.name) ?? null
+            readonly property var activeSize: shell.windows[workspace?.active_window_id]?.layout?.window_size ?? [0, 0]
+            raised: !shell.overviewOpen && shell.clearedWorkspaces.includes(workspace?.id)
+            // Fullscreen windows are drawn over the bar's layer.
+            overFullscreen: activeSize[0] >= screen?.width && activeSize[1] >= screen?.height
             function syncPrimary(): void {
                 if (screen === shell.mainScreen)
                     shell.primaryWallpaper = wallpaperSurface;
@@ -109,7 +147,7 @@ ShellRoot {
     Loader {
         id: barLoader
         active: shell.mainScreen !== null
-        sourceComponent: GraphBar {
+        sourceComponent: MaterialBar {
             screen: shell.mainScreen
             focusedOutput: shell.focusedOutput
             workspaces: shell.workspaces

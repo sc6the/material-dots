@@ -8,4 +8,4 @@ configuration {
     display-run: "Run";
     matching: "fuzzy";
 }
-@theme "graph"
+@theme "material"

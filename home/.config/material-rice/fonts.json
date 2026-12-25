@@ -1,0 +1,10 @@
+[
+  {"name": "DotMatrix", "ui": "DotMatrix Mono Icons", "term": "DotMatrix Mono Icons", "icons": "dot"},
+  {"name": "Departure", "ui": "DepartureMono Nerd Font Propo", "term": "DepartureMono Nerd Font"},
+  {"name": "BigBlue", "ui": "BigBlueTermPlus Nerd Font Propo", "term": "BigBlueTermPlus Nerd Font"},
+  {"name": "3270", "ui": "3270 Nerd Font Propo", "term": "3270 Nerd Font"},
+  {"name": "Space Mono", "ui": "SpaceMono Nerd Font Propo", "term": "SpaceMono Nerd Font"},
+  {"name": "Victor Mono", "ui": "VictorMono Nerd Font Propo", "term": "VictorMono Nerd Font"},
+  {"name": "JetBrains", "ui": "JetBrainsMono Nerd Font Propo", "term": "JetBrainsMono Nerd Font"},
+  {"name": "Fantasque", "ui": "FantasqueSansM Nerd Font Propo", "term": "FantasqueSansM Nerd Font"}
+]

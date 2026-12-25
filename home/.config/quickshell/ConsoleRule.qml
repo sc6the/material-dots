@@ -6,7 +6,7 @@ RowLayout {
     property string section
     spacing: 7
 
-    GraphText {
+    MaterialText {
         visible: !!rule.section
         text: "├─ " + rule.section + " "
         color: Theme.muted
@@ -18,7 +18,7 @@ RowLayout {
         Layout.fillWidth: true
         implicitHeight: rail.implicitHeight
         clip: true
-        GraphText {
+        MaterialText {
             id: rail
             text: "─".repeat(220)
             color: Theme.line
@@ -26,5 +26,5 @@ RowLayout {
         }
     }
 
-    GraphText { text: "┤"; color: Theme.line; font.pixelSize: 11 }
+    MaterialText { text: "┤"; color: Theme.line; font.pixelSize: 11 }
 }

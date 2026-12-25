@@ -7,7 +7,7 @@ RowLayout {
     property string mood
     spacing: 10
 
-    GraphText {
+    MaterialText {
         Layout.fillWidth: true
         text: "┌─ " + heading.title
         color: Theme.accent
@@ -15,7 +15,7 @@ RowLayout {
         elide: Text.ElideRight
     }
 
-    GraphText {
+    MaterialText {
         visible: !!heading.mood
         text: heading.mood
         color: Theme.muted

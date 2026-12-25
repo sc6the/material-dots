@@ -17,7 +17,12 @@ binds {
     // Please choose your own file manager.
     Mod+T hotkey-overlay-title="Open Thunar file manager" { spawn "thunar"; }
 
-    Ctrl+Alt+Delete repeat=false hotkey-overlay-title="Open btop task manager" { spawn-sh "exec foot \"$HOME/.local/bin/graph-btop\""; }
+    Ctrl+Alt+Delete repeat=false hotkey-overlay-title="Open btop task manager" { spawn-sh "exec foot \"$HOME/.local/bin/material-btop\""; }
+
+    // ─── Clipboard and Desktop ───
+    Mod+C repeat=false hotkey-overlay-title="Copy" { spawn-sh "exec \"$HOME/.local/bin/material-clipboard\" copy"; }
+    Mod+V repeat=false hotkey-overlay-title="Paste" { spawn-sh "exec \"$HOME/.local/bin/material-clipboard\" paste"; }
+    Mod+Shift+D repeat=false hotkey-overlay-title="Show or hide the desktop" { spawn "quickshell" "ipc" "call" "material" "desktop"; }
 
     // ─── Media Controls ───
     XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1" "@DEFAULT_AUDIO_SINK@" "5%+"; }
@@ -102,7 +107,7 @@ binds {
 
     // ─── Layout Controls ───
     Mod+CTRL+F                          { expand-column-to-available-width; }
-    Mod+C                               { center-column; }
+    Mod+Shift+C                         { center-column; }
     Mod+CTRL+C                          { center-visible-columns; }
     Mod+Minus                           { set-column-width "-10%"; }
     Mod+Equal                           { set-column-width "+10%"; }
@@ -112,9 +117,9 @@ binds {
     Mod+F                               { maximize-column; }
     Mod+Shift+F                         { fullscreen-window; }
     Mod+W                               { toggle-column-tabbed-display; }
-    Mod+Shift+W hotkey-overlay-title="Wallpaper gallery" { spawn "quickshell" "ipc" "call" "graph" "wallpapers"; }
+    Mod+Shift+W hotkey-overlay-title="Wallpaper gallery" { spawn "quickshell" "ipc" "call" "material" "wallpapers"; }
     Mod+Ctrl+W hotkey-overlay-title="Window switcher" { spawn "rofi" "-show" "window"; }
-    Mod+Shift+P hotkey-overlay-title="Session controls" { spawn-sh "exec \"$HOME/.local/bin/graph-logout\""; }
+    Mod+Shift+P hotkey-overlay-title="Session controls" { spawn-sh "exec \"$HOME/.local/bin/material-logout\""; }
     Mod+M                               { maximize-window-to-edges; }
 
     // ─── Screenshots ───

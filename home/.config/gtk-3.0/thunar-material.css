@@ -1,0 +1,124 @@
+/* One translucent sheet, like the terminal. Niri blurs what shows through. */
+window.thunar.background {
+    color: @material_text;
+    background-color: alpha(@material_canvas, 0.83);
+    font-size: 11pt;
+}
+
+.thunar menubar,
+.thunar toolbar,
+.thunar headerbar,
+.thunar paned,
+.thunar notebook,
+.thunar notebook > stack,
+.thunar scrolledwindow,
+.thunar .standard-view,
+.thunar .standard-view .view,
+.thunar statusbar {
+    color: @material_text;
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+}
+
+.thunar toolbar { padding: 10px 12px 8px; }
+
+.thunar toolbar button {
+    min-width: 22px;
+    min-height: 22px;
+    padding: 5px;
+    border: none;
+    border-radius: 6px;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+}
+.thunar toolbar button:hover,
+.thunar toolbar button:checked {
+    background-color: alpha(black, 0.2);
+    box-shadow: none;
+}
+.thunar toolbar button:disabled { color: alpha(@material_muted, 0.45); }
+
+.thunar toolbar entry {
+    min-height: 32px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 6px;
+    color: @material_text;
+    background-color: alpha(black, 0.12);
+    box-shadow: none;
+}
+.thunar toolbar entry:focus {
+    background-color: alpha(black, 0.2);
+    box-shadow: none;
+}
+
+.thunar paned > separator {
+    min-width: 1px;
+    background-color: transparent;
+    background-image: none;
+}
+
+/* Sidebar */
+.thunar scrolledwindow.sidebar { padding: 4px 0 8px 6px; }
+.thunar scrolledwindow.sidebar .view {
+    color: @material_muted;
+    background-color: transparent;
+    -GtkTreeView-vertical-separator: 9;
+}
+.thunar scrolledwindow.sidebar .view:hover { color: @material_text; }
+
+/* File list */
+.thunar .standard-view treeview.view { -GtkTreeView-vertical-separator: 9; }
+.thunar .standard-view treeview.view header button {
+    padding: 6px 8px;
+    border: none;
+    border-radius: 0;
+    color: @material_muted;
+    background-color: transparent;
+    background-image: none;
+    box-shadow: none;
+    font-size: 9pt;
+    font-weight: normal;
+}
+.thunar .standard-view treeview.view header button:hover { color: @material_text; }
+
+.thunar .standard-view .view:hover { background-color: alpha(black, 0.12); }
+.thunar .standard-view .view:selected,
+.thunar scrolledwindow.sidebar .view:selected {
+    color: @accent_color;
+    background-color: alpha(black, 0.24);
+}
+
+.thunar rubberband,
+.thunar .rubberband {
+    border: none;
+    border-radius: 6px;
+    background-color: alpha(@accent_color, 0.2);
+}
+
+/* Tabs */
+.thunar notebook > header {
+    padding: 0 8px;
+    border: none;
+    background-color: transparent;
+}
+.thunar notebook > header tab {
+    border: none;
+    border-radius: 6px;
+    color: @material_muted;
+}
+.thunar notebook > header tab:checked {
+    color: @material_text;
+    background-color: alpha(black, 0.2);
+    box-shadow: none;
+}
+
+.thunar statusbar {
+    margin: 0;
+    padding: 6px 10px;
+    color: @material_muted;
+    font-size: 9pt;
+}

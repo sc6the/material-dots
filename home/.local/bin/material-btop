@@ -1,0 +1,2 @@
+#!/bin/sh
+exec btop --themes-dir "${XDG_CONFIG_HOME:-$HOME/.config}/material-rice/current" "$@"

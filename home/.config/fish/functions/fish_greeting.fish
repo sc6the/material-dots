@@ -1,6 +1,6 @@
 function fish_greeting
-    graph_colors
-    if set -q GRAPH_QUIET; or not isatty stdout
+    material_colors
+    if set -q MATERIAL_QUIET; or not isatty stdout
         return
     end
 
@@ -14,9 +14,9 @@ function fish_greeting
         set face '(｡•̀ᴗ-)✧'
     end
 
-    set_color $graph_accent
+    set_color $material_accent
     printf '┌─  󰆍  %s  ──  %s\n' (string upper -- "$USER") "$face"
-    set_color $graph_muted
+    set_color $material_muted
     printf '└─  %s\n\n' "$now[2]"
     set_color normal
 end

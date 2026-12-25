@@ -24,14 +24,14 @@ PanelWindow {
     readonly property var matches: remote ? remoteResults : wallpapers.filter(item =>
         (tab !== "motion" || item.motion) && item.name.toLowerCase().includes(search.text.trim().toLowerCase()))
     readonly property var selection: matches[grid.currentIndex] ?? null
-    readonly property string wallhaven: Theme.home + "/.local/bin/graph-wallhaven"
+    readonly property string wallhaven: Theme.home + "/.local/bin/material-wallhaven"
 
     anchors {}
     implicitWidth: Math.min(960, (screen?.width ?? 990) - 30)
     implicitHeight: Math.min(590, (screen?.height ?? 650) - 70)
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: picker.visible ? WlrLayer.Bottom : WlrLayer.Overlay
-    WlrLayershell.namespace: "graph-gallery"
+    WlrLayershell.namespace: "material-gallery"
     WlrLayershell.keyboardFocus: picker.visible ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
     color: "transparent"
 
@@ -164,28 +164,28 @@ PanelWindow {
                     title: "WALLPAPER GALLERY"
                     mood: gallery.remote ? "( •_•)>⌐■-■" : gallery.tab === "motion" ? "ヾ(⌐■_■)ノ♪" : "(=^･ω･^=)"
                 }
-                GraphButton { text: "󰉋  Open file…"; onClicked: picker.open() }
-                GraphButton { text: "×"; Accessible.name: "Close gallery"; onClicked: gallery.close() }
+                MaterialButton { text: "󰉋  Open file…"; onClicked: picker.open() }
+                MaterialButton { text: "×"; Accessible.name: "Close gallery"; onClicked: gallery.close() }
             }
 
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 5
-                GraphButton { text: "[ Library ]"; selected: gallery.tab === "library"; onClicked: gallery.switchTab("library") }
-                GraphButton { text: "[ Wallhaven ]"; selected: gallery.remote; onClicked: gallery.switchTab("wallhaven") }
-                GraphButton { text: "[ Motion ]"; selected: gallery.tab === "motion"; onClicked: gallery.switchTab("motion") }
+                MaterialButton { text: "[ Library ]"; selected: gallery.tab === "library"; onClicked: gallery.switchTab("library") }
+                MaterialButton { text: "[ Wallhaven ]"; selected: gallery.remote; onClicked: gallery.switchTab("wallhaven") }
+                MaterialButton { text: "[ Motion ]"; selected: gallery.tab === "motion"; onClicked: gallery.switchTab("motion") }
                 Item { Layout.fillWidth: true }
-                GraphButton {
+                MaterialButton {
                     visible: gallery.tab === "motion" && !!Theme.palette.motion
                     text: Theme.motionPaused ? "󰐊  Resume motion" : "󰏤  Pause motion"
                     onClicked: Theme.motionPaused = !Theme.motionPaused
                 }
-                GraphButton {
+                MaterialButton {
                     visible: gallery.tab === "motion"
                     text: "Mixkit loops ↗"
                     onClicked: Qt.openUrlExternally("https://mixkit.co/free-stock-video/loop/")
                 }
-                GraphButton {
+                MaterialButton {
                     visible: gallery.tab === "motion"
                     text: "Pexels loops ↗"
                     onClicked: Qt.openUrlExternally("https://www.pexels.com/search/videos/loop/")
@@ -199,7 +199,7 @@ PanelWindow {
 
             RowLayout {
                 Layout.fillWidth: true
-                GraphText { text: ">"; color: Theme.accent; font.bold: true }
+                MaterialText { text: ">"; color: Theme.accent; font.bold: true }
                 TextField {
                     id: search
                     Layout.fillWidth: true
@@ -217,7 +217,7 @@ PanelWindow {
                     onAccepted: gallery.remote ? gallery.browse(1, search.text) : gallery.chooseSelected()
                     Keys.onDownPressed: { grid.forceActiveFocus(); gallery.navigate(0); }
                 }
-                GraphButton {
+                MaterialButton {
                     visible: gallery.remote
                     text: remoteSearch.running ? "Searching…" : "󰍉  Search"
                     enabled: !remoteSearch.running
@@ -284,14 +284,14 @@ PanelWindow {
                             anchors { top: parent.top; right: parent.right; margins: 7 }
                             width: currentLabel.implicitWidth + 14
                             height: 23
-                            GraphText { id: currentLabel; anchors.centerIn: parent; text: card.current
+                            MaterialText { id: currentLabel; anchors.centerIn: parent; text: card.current
                                 ? (card.modelData.motion ? (gallery.motionStatus === "playing" ? "[ LIVE ]" :
                                    gallery.motionStatus === "paused" ? "[ PAUSED ]" : gallery.motionStatus === "error" ? "[ ERROR ]" : "[ LOADING ]") : "[ ACTIVE ]")
                                 : "[ LOOP ]"; color: Theme.accent; font.pixelSize: 11 }
                         }
                     }
 
-                    GraphText {
+                    MaterialText {
                         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 10 }
                         text: card.modelData.name
                         color: card.selected || card.current ? Theme.accent : Theme.ink
@@ -308,22 +308,22 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 5
-                GraphButton {
+                MaterialButton {
                     visible: gallery.remote
                     text: "‹"
                     Accessible.name: "Previous result page"
                     enabled: gallery.page > 1 && !remoteSearch.running
                     onClicked: gallery.browse(gallery.page - 1, gallery.remoteQuery)
                 }
-                GraphText { visible: gallery.remote; text: gallery.page + " / " + Math.max(1, gallery.pages); color: Theme.muted }
-                GraphButton {
+                MaterialText { visible: gallery.remote; text: gallery.page + " / " + Math.max(1, gallery.pages); color: Theme.muted }
+                MaterialButton {
                     visible: gallery.remote
                     text: "›"
                     Accessible.name: "Next result page"
                     enabled: gallery.page < gallery.pages && !remoteSearch.running
                     onClicked: gallery.browse(gallery.page + 1, gallery.remoteQuery)
                 }
-                GraphText {
+                MaterialText {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     color: Theme.muted
@@ -333,7 +333,7 @@ PanelWindow {
                             ? "Open a downloaded video or GIF  (づ｡◕‿‿◕｡)づ"
                             : "└─ " + gallery.matches.length + " wallpapers  │  ↑ ↓ ← → Select  ·  Enter Apply"))
                 }
-                GraphButton {
+                MaterialButton {
                     visible: gallery.remote && !!gallery.selection
                     text: "Source ↗"
                     onClicked: Qt.openUrlExternally(gallery.selection.pageUrl)
@@ -342,7 +342,7 @@ PanelWindow {
                     model: gallery.remote ? [] : [Theme.surface, Theme.wash, Theme.accent, Theme.second]
                     Rectangle { required property color modelData; width: 14; height: 14; radius: 4; color: modelData; border.color: Theme.line }
                 }
-                GraphButton {
+                MaterialButton {
                     text: applyProcess.running ? "Applying…" : gallery.remote ? "Download & apply" : "Apply wallpaper"
                     enabled: gallery.selection !== null && !applyProcess.running
                     selected: enabled

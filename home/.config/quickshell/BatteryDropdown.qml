@@ -21,7 +21,7 @@ MenuPopup {
     sideOffset: rightOffset
     edgeOffset: bottomOffset
     dense: true
-    WlrLayershell.namespace: "graph-battery-menu"
+    WlrLayershell.namespace: "material-battery-menu"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     panelWidth: 250
     panelHeight: contents.implicitHeight + 27

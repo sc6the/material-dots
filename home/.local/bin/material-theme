@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""Wallpaper selection and palette generation for the Material desktop."""
+import argparse
+import colorsys
+import fcntl
+import filecmp
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+from string import Template
+import subprocess
+import sys
+import tempfile
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+ROOT = CONFIG / "material-rice"
+CURRENT = ROOT / "current"
+IMAGES = {".png", ".jpg", ".jpeg", ".webp", ".avif", ".bmp", ".tif", ".tiff"}
+MOTION = {".mp4", ".webm", ".mkv", ".mov", ".gif", ".m4v"}
+EXTENSIONS = IMAGES | MOTION
+POSTERS = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "material-rice/posters"
+GREETER = Path("/var/lib/material-greeter")
+GREETER_COLORS = ("paper", "surface", "wash", "line", "ink", "muted", "accent", "second", "danger")
+OUTPUTS = ("niri.kdl", "foot.ini", "rofi.rasi", "gtk.css", "wlogout.css", "mako", "btop.theme", "swaylock",
+           "gtklock.css", "folder.svg", "rofi-row.svg", "rofi-tab.svg")
+
+
+def rgb(hue, lightness, saturation):
+    return tuple(round(c * 255) for c in colorsys.hls_to_rgb(hue % 1, lightness, saturation))
+
+
+def hex_color(color):
+    return "#{:02x}{:02x}{:02x}".format(*color)
+
+
+def luminance(color):
+    def linear(channel):
+        channel /= 255
+        return channel / 12.92 if channel <= .04045 else ((channel + .055) / 1.055) ** 2.4
+    return sum(weight * linear(value) for weight, value in zip((.2126, .7152, .0722), color))
+
+
+def contrast(a, b):
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + .05) / (low + .05)
+
+
+def main_hue(pixels):
+    bin_count = 36
+    coverage = [0.0] * bin_count
+    hue_x = [0.0] * bin_count
+    hue_y = [0.0] * bin_count
+    for index in range(0, len(pixels), 3):
+        channels = tuple(component / 255 for component in pixels[index:index + 3])
+        hue, light, _ = colorsys.rgb_to_hls(*channels)
+        chroma = max(channels) - min(channels)
+        if chroma < .035 or light < .055 or light > .96:
+            continue
+
+        # Give each pixel at most one vote. A bright highlight cannot win
+        # against a large area of green (or any other main color).
+        weight = min(1, chroma / .18) * min(1, light / .23)
+        slot = round(hue * bin_count) % bin_count
+        coverage[slot] += weight
+        hue_x[slot] += math.cos(hue * math.tau) * weight
+        hue_y[slot] += math.sin(hue * math.tau) * weight
+
+    color_share = sum(coverage) / max(1, len(pixels) // 3)
+    if color_share <= .045:
+        return .56, 0
+
+    # Merge neighboring shades, including reds that wrap around zero.
+    kernel = ((-2, .30), (-1, .65), (0, 1.0), (1, .65), (2, .30))
+
+    def neighborhood(slot):
+        return [((slot + offset) % bin_count, factor) for offset, factor in kernel]
+
+    dominant = max(range(bin_count),
+                   key=lambda slot: sum(coverage[i] * factor for i, factor in neighborhood(slot)))
+    adjacent = neighborhood(dominant)
+    x = sum(hue_x[i] * factor for i, factor in adjacent)
+    y = sum(hue_y[i] * factor for i, factor in adjacent)
+    hue = math.atan2(y, x) / math.tau % 1
+    # Nearly monochrome images retain a restrained accent.
+    tint = min(1, (color_share - .045) / .16)
+    return hue, tint
+
+
+def palette(pixels):
+    hue, tint = main_hue(pixels)
+    values = {
+        "paper": rgb(hue, .093, .26 * tint), "surface": rgb(hue, .134, .27 * tint),
+        "wash": rgb(hue, .216, .33 * tint), "line": rgb(hue, .35, .29 * tint),
+        "ink": rgb(hue, .936, .39 * tint), "muted": rgb(hue, .72, .28 * tint),
+        "accent": rgb(hue, .79, .58 * tint), "second": rgb(hue + .075, .81, .53 * tint),
+        "danger": rgb(.975, .79, .72), "green": rgb(.405, .78, .55),
+        "gold": rgb(.105, .79, .75), "white": (255, 255, 255),
+    }
+    # Keep text legible even on tinted buttons and frosted surfaces.
+    for role in ("ink", "muted", "accent", "second", "danger", "green", "gold"):
+        h, light, sat = colorsys.rgb_to_hls(*(c / 255 for c in values[role]))
+        while min(contrast(values[role], values[bg]) for bg in ("paper", "surface", "wash")) < 4.5:
+            light += .015
+            values[role] = rgb(h, light, sat)
+    return {role: hex_color(color) for role, color in values.items()}
+
+
+def ffmpeg(*args):
+    return subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-threads", "1",
+                           "-filter_threads", "1", *args], capture_output=True, check=True).stdout
+
+
+def read_state():
+    try:
+        return json.loads((CURRENT / "state.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def sync_greeter():
+    state = read_state()
+    poster = CURRENT / "wallpaper.png"
+    if not poster.is_file() or any(not re.fullmatch(r"#[\da-fA-F]{6}", state.get(role, ""))
+                                   for role in GREETER_COLORS):
+        raise ValueError("The current wallpaper and palette are required for SDDM.")
+    if not os.access(GREETER, os.W_OK):
+        raise ValueError("Install the SDDM theme with --sync-wallpaper to enable publishing.")
+
+    snapshot = Path(tempfile.mkdtemp(prefix="snapshot-", dir=GREETER))
+    link = snapshot.with_name("." + snapshot.name)
+    try:
+        image = snapshot / "wallpaper.jpg"
+        ffmpeg("-i", str(poster), "-vf",
+               "scale=w='min(iw,2560)':h='min(ih,1440)':force_original_aspect_ratio=decrease",
+               "-frames:v", "1", "-threads", "1", "-q:v", "3", "-update", "1", str(image))
+        if not image.is_file():
+            raise ValueError("No SDDM wallpaper image was generated.")
+        colors = snapshot / "palette.ini"
+        colors.write_text("[Material]\n" + "".join(f"{role}={state[role]}\n" for role in GREETER_COLORS))
+        image.chmod(0o640)
+        colors.chmod(0o640)
+        snapshot.chmod(0o750)
+        link.symlink_to(snapshot.name)
+        link.replace(GREETER / "current")
+    except BaseException:
+        link.unlink(missing_ok=True)
+        shutil.rmtree(snapshot)
+        raise
+
+    older = [entry for entry in GREETER.glob("snapshot-*") if entry != snapshot]
+    older.sort(key=lambda entry: entry.stat().st_mtime_ns, reverse=True)
+    for entry in older[1:]:
+        shutil.rmtree(entry)
+
+
+def font_pack(name=None):
+    """Look up a font pack by name, or the saved one. The first pack is the default."""
+    packs = json.loads((ROOT / "fonts.json").read_text())
+    if name is not None:
+        pack = next((pack for pack in packs if pack["name"].lower() == name.lower()), None)
+        if pack is None:
+            raise ValueError(f"Unknown font pack: {name}. Choose from {', '.join(pack['name'] for pack in packs)}.")
+        for family in (pack["ui"], pack["term"]):
+            if not subprocess.check_output(("fc-list", family, "family"), text=True).strip():
+                raise ValueError(f"Font not installed: {family}")
+        return pack
+    try:
+        saved = (ROOT / "font").read_text().strip()
+    except OSError:
+        saved = ""
+    return next((pack for pack in packs if pack["name"] == saved), packs[0])
+
+
+def select_font(name):
+    """Save the desktop font pack and render the current palette again with it."""
+    pack = font_pack(name)
+    state = read_state()
+    (ROOT / "font").write_text(pack["name"] + "\n")
+    # Keep the wallpaper files. Only the rendered settings change.
+    generation = Path(tempfile.mkdtemp(prefix="palette-", dir=ROOT))
+    try:
+        for image in ("wallpaper.png", "lock-wallpaper.jpg"):
+            os.link(CURRENT / image, generation / image)
+        fields = {key: state.pop(key) for key in ("source", "wallpaper", "motion")}
+        fields["wallpaper"] = (generation / "wallpaper.png").as_uri()
+        for key in ("font", "fontpack"):
+            state.pop(key, None)
+        render(generation, state, fields)
+    except BaseException:
+        shutil.rmtree(generation)
+        raise
+
+
+def render(generation, colors, fields):
+    """Fill in the templates for a new generation, then make it the current one."""
+    pack = font_pack()
+    values = {**colors, "font": pack["ui"], "font_term": pack["term"],
+              "icons": pack.get("icons", "mdi")}
+    values.update({f"{key}_hex": value[1:] for key, value in colors.items()})
+    values.update({f"{key}_rgb": ",".join(str(int(value[i:i + 2], 16)) for i in (1, 3, 5))
+                   for key, value in colors.items()})
+    outputs = {name: Template((ROOT / "templates" / name).read_text()).substitute(values)
+               for name in OUTPUTS}
+    outputs["state.json"] = json.dumps({**colors, **fields, "font": pack["ui"], "fontpack": pack["name"]})
+    outputs["foot.osc"] = foot_osc(colors)
+    outputs["fish"] = "\n".join(f"{key} {value[1:]}" for key, value in colors.items())
+    for name, contents in outputs.items():
+        (generation / name).write_text(contents + "\n")
+    link = ROOT / ".next"
+    try:
+        link.unlink(missing_ok=True)
+        link.symlink_to(generation.name)
+        os.replace(link, CURRENT)
+    except BaseException:
+        link.unlink(missing_ok=True)
+        raise
+
+
+def apply(source):
+    source = source.expanduser().resolve(strict=True)
+    if not source.is_file() or source.suffix.lower() not in EXTENSIONS:
+        raise ValueError(f"Unsupported wallpaper: {source}")
+    motion = source.suffix.lower() in MOTION
+    source_options = ("-ss", "0.35") if motion else ()
+    # Sample a short distance into a clip to avoid black intro frames. Fall
+    # back to the first frame for very short loops.
+    sample = ffmpeg(*source_options, "-i", str(source), "-vf", "scale=72:48:flags=area", "-frames:v", "1",
+                    "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1")
+    if motion and not sample:
+        source_options = ()
+        sample = ffmpeg("-i", str(source), "-vf", "scale=72:48:flags=area", "-frames:v", "1",
+                        "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1")
+    if len(sample) != 72 * 48 * 3:
+        raise ValueError(f"No image frame decoded: {source}")
+    colors = palette(sample)
+    generation = Path(tempfile.mkdtemp(prefix="palette-", dir=ROOT))
+    try:
+        wallpaper = generation / "wallpaper.png"
+        ffmpeg(*source_options, "-i", str(source), "-vf", "scale=w='min(iw,3840)':h='min(ih,2160)':force_original_aspect_ratio=decrease:force_divisible_by=2:flags=lanczos,setsar=1",
+               "-frames:v", "1", "-threads", "1", "-update", "1", str(wallpaper))
+        if not wallpaper.is_file():
+            raise ValueError(f"No poster frame decoded: {source}")
+        ffmpeg("-i", str(wallpaper), "-vf", "scale=960:-2:flags=lanczos,gblur=sigma=5:steps=2",
+               "-frames:v", "1", "-threads", "1", "-q:v", "3", "-update", "1",
+               str(generation / "lock-wallpaper.jpg"))
+        render(generation, colors, {"source": str(source), "wallpaper": wallpaper.as_uri(),
+                                    "motion": source.as_uri() if motion else ""})
+    except BaseException:
+        shutil.rmtree(generation)
+        raise
+    if os.access(GREETER, os.W_OK):
+        try:
+            sync_greeter()
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            print(f"Material SDDM: {error}", file=sys.stderr)
+
+
+def finish(*, reload):
+    """Drop old generations and tell running programs about the new one."""
+    (ROOT / "changed").write_text(CURRENT.resolve().name + "\n")
+    # Keep the previous image available while Quickshell cross-fades.
+    old = sorted(ROOT.glob("palette-*"), key=lambda item: item.stat().st_mtime, reverse=True)
+    for directory in old[4:]:
+        shutil.rmtree(directory)
+    if reload:
+        for tool in (("niri", "msg", "action", "load-config-file"), ("makoctl", "reload"),
+                     ("quickshell", "ipc", "call", "material", "refresh")):
+            if shutil.which(tool[0]):
+                result = subprocess.run(tool, stdout=subprocess.DEVNULL, capture_output=False,
+                                        stderr=subprocess.PIPE)
+                if result.returncode:
+                    print(result.stderr.decode(errors="replace").strip(), file=sys.stderr)
+
+
+def foot_osc(colors):
+    slots = ["paper", "danger", "green", "gold", "accent", "second", "muted", "ink",
+             "muted", "danger", "green", "gold", "accent", "second", "ink", "white"]
+    return "".join(f"\x1b]4;{idx};{colors[name]}\x1b\\" for idx, name in enumerate(slots)) + (
+        f"\x1b]10;{colors['ink']}\x1b\\\x1b]11;{colors['paper']}\x1b\\")
+
+
+def motion_poster(path):
+    fingerprint = f"{path}:{path.stat().st_mtime_ns}".encode()
+    POSTERS.mkdir(parents=True, exist_ok=True)
+    target = POSTERS / (hashlib.sha256(fingerprint).hexdigest() + ".jpg")
+    if not target.is_file():
+        with tempfile.TemporaryDirectory(dir=POSTERS) as folder:
+            poster = Path(folder) / "preview.jpg"
+            ffmpeg("-i", str(path), "-vf", "scale=420:-2", "-frames:v", "1",
+                   "-threads", "1", "-update", "1", str(poster))
+            if not poster.is_file():
+                return ""
+            poster.replace(target)
+    return target.as_uri()
+
+
+def import_wallpaper(path):
+    source = path.expanduser().resolve(strict=True)
+    if not source.is_file() or source.suffix.lower() not in EXTENSIONS:
+        raise ValueError(f"Unsupported wallpaper: {source}")
+    library = (HOME / "Pictures/Wallpapers").resolve()
+    if source.is_relative_to(library) or source.is_relative_to(ROOT / "wallpapers"):
+        return source, False
+
+    folder = library / "Imported"
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / source.name
+    index = 2
+    while target.exists():
+        if target.is_file() and filecmp.cmp(source, target, shallow=False):
+            return target, False
+        target = folder / f"{source.stem} ({index}){source.suffix}"
+        index += 1
+    with tempfile.TemporaryDirectory(dir=folder) as scratch:
+        copy = Path(scratch) / source.name
+        shutil.copyfile(source, copy)
+        copy.replace(target)
+    return target, True
+
+
+def catalog():
+    user_dirs = [HOME / "Pictures/Wallpapers"]
+    root_dir = os.environ.get("MATERIAL_WALLPAPERS")
+    if root_dir:
+        user_dirs.append(Path(root_dir).expanduser())
+    paths = {path.resolve() for folder in [ROOT / "wallpapers", *user_dirs] if folder.is_dir()
+             for path in folder.rglob("*") if path.suffix.lower() in EXTENSIONS and path.is_file()}
+    selected = read_state().get("source")
+    if selected and Path(selected).is_file():
+        paths.add(Path(selected))
+    entries = []
+    for path in sorted(paths, key=lambda item: (item.parent != ROOT / "wallpapers", item.name.casefold())):
+        motion = path.suffix.lower() in MOTION
+        try:
+            url = motion_poster(path) if motion else path.as_uri()
+        except (OSError, subprocess.SubprocessError):
+            url = ""
+        entries.append({"path": str(path), "url": url, "motion": motion,
+                        "name": re.sub(r"^\d+ +", "", path.stem)})
+    return entries
+
+
+def desktop_status():
+    def command(*args):
+        try:
+            return subprocess.check_output(args, stderr=subprocess.DEVNULL, text=True, timeout=1.5).strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+    brightness = command("brightnessctl", "-c", "backlight", "-m").split(",")
+    memory = dict(re.findall(r"^(\w+):\s+(\d+)", Path("/proc/meminfo").read_text(), re.M))
+    total = int(memory["MemTotal"])
+    used = total - int(memory["MemAvailable"])
+    network = command("nmcli", "-t", "-f", "TYPE,STATE", "device")
+    notifications = command("makoctl", "list", "-j")
+    try:
+        count = len(json.loads(notifications))
+    except ValueError:
+        count = 0
+    return {"brightness": brightness[3] if len(brightness) >= 4 else "", "memory": round(100 * used / total),
+            "load": round(os.getloadavg()[0], 2), "wifi": "wifi:connected" in network,
+            "wired": "ethernet:connected" in network, "notifications": count}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("init", "apply", "import", "catalog", "status", "font", "sync-sddm"))
+    parser.add_argument("path", nargs="?", type=Path, help="wallpaper, or the font pack for the font action")
+    parser.add_argument("--no-reload", action="store_true")
+    args = parser.parse_args()
+    if args.action in ("apply", "import") and args.path is None:
+        parser.error(f"{args.action} requires a file path")
+    if args.action == "font" and args.path is None:
+        parser.error("font requires a font pack")
+    if args.action == "catalog":
+        print(json.dumps(catalog()))
+    elif args.action == "status":
+        print(json.dumps(desktop_status()))
+    else:
+        ROOT.mkdir(parents=True, exist_ok=True)
+        with (ROOT / ".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if args.action == "sync-sddm":
+                sync_greeter()
+                return
+            if args.action == "font":
+                select_font(str(args.path))
+                finish(reload=not args.no_reload)
+                return
+            if args.action == "init" and CURRENT.is_dir():
+                # Regenerate from the persisted source on install. Keep a cached
+                # wallpaper if its original file is temporarily unavailable.
+                saved_source = read_state().get("source")
+                if not saved_source or not Path(saved_source).is_file():
+                    return
+                source = Path(saved_source)
+            elif args.path is None:
+                parser.error("init requires a wallpaper path on first use")
+            else:
+                source = args.path
+            created = False
+            if args.action == "import":
+                source, created = import_wallpaper(source)
+            try:
+                apply(source)
+                finish(reload=not args.no_reload)
+            except BaseException:
+                if created and read_state().get("source") != str(source):
+                    source.unlink(missing_ok=True)
+                raise
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:
+        detail = error.stderr.decode(errors="replace").strip() if getattr(error, "stderr", None) else str(error)
+        sys.exit(f"Material: {detail}")

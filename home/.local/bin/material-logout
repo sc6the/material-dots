@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Center the session controls and omit unavailable hibernation."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "wlogout"
+layout = [json.loads(line) for line in (config / "layout").read_text().splitlines() if line.strip()]
+capability = subprocess.run(["busctl", "--system", "call", "org.freedesktop.login1",
+                             "/org/freedesktop/login1", "org.freedesktop.login1.Manager",
+                             "CanHibernate"], capture_output=True, text=True)
+if not any(flag in capability.stdout for flag in ('"yes"', '"challenge"')):
+    layout = [item for item in layout if item["label"] != "hibernate"]
+output = subprocess.run(["niri", "msg", "--json", "focused-output"], capture_output=True, text=True)
+logical = json.loads(output.stdout).get("logical") if not output.returncode else None
+logical = logical or {}
+width = logical.get("width", 960)
+count = len(layout)
+columns = (count if count == 5 else 3) if width >= 920 else (2 if count == 6 else 1)
+rows = count // columns
+x = max(4, (width - columns * 174 - (columns - 1) * 10) // 2)
+y = max(4, (logical.get("height", 540) - rows * 114 - (rows - 1) * 10) // 2)
+with tempfile.NamedTemporaryFile(mode="w", prefix="material-wlogout-") as file:
+    file.write("\n".join(json.dumps(item, ensure_ascii=False) for item in layout))
+    file.flush()
+    raise SystemExit(subprocess.call(["wlogout", "-l", file.name, "-C", str(config / "style.css"),
+                                      "-p", "layer-shell", "-b", str(columns), "-c", "10", "-r", "10",
+                                      "-L", str(x), "-R", str(x), "-T", str(y), "-B", str(y)]))

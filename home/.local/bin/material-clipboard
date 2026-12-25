@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""Copy or paste in whatever has focus, by sending it the shortcut it expects."""
+import json
+import subprocess
+import sys
+
+TERMINALS = {"foot", "footclient", "alacritty", "kitty", "ghostty", "com.mitchellh.ghostty", "org.wezfurlong.wezterm"}
+
+
+def niri(request):
+    return json.loads(subprocess.run(["niri", "msg", "--json", request], capture_output=True, text=True, check=True).stdout)
+
+
+def terminal_focused():
+    # A launcher or dialog drawn over a terminal takes the keyboard from it.
+    if any(layer["keyboard_interactivity"] == "Exclusive" for layer in niri("layers")):
+        return False
+    window = niri("focused-window")
+    return bool(window) and (window["app_id"] or "").lower() in TERMINALS
+
+
+if len(sys.argv) != 2 or sys.argv[1] not in ("copy", "paste"):
+    sys.exit("usage: material-clipboard copy|paste")
+key = "c" if sys.argv[1] == "copy" else "v"
+# Ctrl+C would interrupt the program in a terminal, so those get Ctrl+Shift instead.
+modifiers = ["ctrl", "shift"] if terminal_focused() else ["ctrl"]
+try:
+    sys.exit(subprocess.call(["wtype", *(part for name in modifiers for part in ("-M", name)), key,
+                              *(part for name in reversed(modifiers) for part in ("-m", name))]))
+except FileNotFoundError:
+    subprocess.run(["notify-send", "Copy and paste need wtype", "Install it with: sudo pacman -S wtype"])
+    sys.exit(1)

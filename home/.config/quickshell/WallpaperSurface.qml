@@ -13,17 +13,31 @@ PanelWindow {
     screen: modelData
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Background
-    WlrLayershell.namespace: "graph-wallpaper"
-    mask: Region {}
+    // Raised over the windows to show the desktop. It takes the keyboard too, so nothing is typed into a hidden window.
+    property bool raised: false
+    property bool overFullscreen: false
+    WlrLayershell.layer: !raised ? WlrLayer.Background : overFullscreen ? WlrLayer.Overlay : WlrLayer.Top
+    WlrLayershell.keyboardFocus: raised ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.namespace: "material-wallpaper"
+    // Clicks pass through a wallpaper in the background, but must not reach windows hidden behind it.
+    mask: raised ? null : clickThrough
+    Region { id: clickThrough }
     color: Theme.paper
+
+    // A layer change only takes effect with the next frame, and a still wallpaper draws none, so change a pixel.
+    Rectangle {
+        z: 1
+        width: 1
+        height: 1
+        color: !surface.raised ? "#00000000" : surface.overFullscreen ? "#02000000" : "#01000000"
+    }
 
     Item {
         id: layers
         anchors.fill: parent
         property int active: -1
         function updateWallpaper() {
-            const wallpaper = Theme.palette.wallpaper || Quickshell.shellPath("graph.png");
+            const wallpaper = Theme.palette.wallpaper || Quickshell.shellPath("material.png");
             const next = active === 0 ? overlay : base;
             if ((active === 0 && String(base.source) === wallpaper)
                     || (active === 1 && String(overlay.source) === wallpaper))

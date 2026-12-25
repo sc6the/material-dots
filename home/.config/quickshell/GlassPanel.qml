@@ -6,7 +6,7 @@ Rectangle {
     color: dense ? Theme.sheet : Theme.glass
     radius: Theme.panelRadius
     border.width: 0
-    GraphText {
+    MaterialText {
         visible: parent.terminalFrame
         anchors { top: parent.top; right: parent.right; margins: 4 }
         text: "┐"
@@ -14,7 +14,7 @@ Rectangle {
         font.pixelSize: 10
     }
 
-    GraphText {
+    MaterialText {
         visible: parent.terminalFrame
         anchors { bottom: parent.bottom; left: parent.left; margins: 4 }
         text: "└"
@@ -22,7 +22,7 @@ Rectangle {
         font.pixelSize: 10
     }
 
-    GraphText {
+    MaterialText {
         visible: parent.terminalFrame
         anchors { bottom: parent.bottom; right: parent.right; margins: 4 }
         text: "┘"

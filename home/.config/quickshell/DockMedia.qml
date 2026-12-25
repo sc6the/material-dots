@@ -62,7 +62,7 @@ ColumnLayout {
             color: artworkHover.hovered ? Theme.surface : Theme.wash
             border.width: 0
             clip: true
-            GraphText { anchors.centerIn: parent; text: "󰓇"; color: Theme.accent; font.pixelSize: 23 }
+            MaterialText { anchors.centerIn: parent; text: "󰓇"; color: Theme.accent; font.pixelSize: 23 }
             Image {
                 anchors.fill: parent
                 source: media.player?.trackArtUrl ?? ""
@@ -80,41 +80,41 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 3
-            GraphText {
+            MaterialText {
                 Layout.fillWidth: true
                 text: media.player?.trackTitle || "Nothing playing  " + media.sleepingMascot + " zZ"
                 elide: Text.ElideRight
                 font.bold: true
             }
-            GraphText {
+            MaterialText {
                 Layout.fillWidth: true
                 text: media.player?.trackArtist || media.player?.identity || "Play something to start"
                 color: Theme.muted
                 elide: Text.ElideRight
             }
         }
-        GraphButton {
+        MaterialButton {
             visible: media.allowOpen
             text: "󰝚 ＋"
             Accessible.name: "Open audio files"
             hint: Accessible.name
             onClicked: audioPicker.open()
         }
-        GraphButton {
+        MaterialButton {
             visible: media.players.length > 1
             text: "󰓩"
             Accessible.name: "Switch media player"
             hint: Accessible.name
             onClicked: media.cycle()
         }
-        GraphButton {
+        MaterialButton {
             text: "󰒮"
             Accessible.name: "Previous track"
             hint: Accessible.name
             enabled: media.player?.canGoPrevious ?? false
             onClicked: media.player.previous()
         }
-        GraphButton {
+        MaterialButton {
             text: media.player?.isPlaying ? "󰏤" : "󰐊"
             Accessible.name: media.player?.isPlaying ? "Pause" : "Play"
             hint: Accessible.name
@@ -122,7 +122,7 @@ ColumnLayout {
             enabled: media.player?.canTogglePlaying ?? false
             onClicked: media.player.togglePlaying()
         }
-        GraphButton {
+        MaterialButton {
             text: "󰒭"
             Accessible.name: "Next track"
             hint: Accessible.name
@@ -134,11 +134,11 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         visible: media.player?.lengthSupported ?? false
-        GraphText {
+        MaterialText {
             text: media.timestamp(scrub.value)
             color: Theme.muted
         }
-        GraphSlider {
+        MaterialSlider {
             id: scrub
             Layout.fillWidth: true
             Accessible.name: "Seek track"
@@ -154,7 +154,7 @@ ColumnLayout {
             onMoved: if (!pressed) commit()
             onPressedChanged: if (!pressed) Qt.callLater(commit)
         }
-        GraphText {
+        MaterialText {
             text: media.timestamp(media.player?.length ?? 0)
             color: Theme.muted
         }

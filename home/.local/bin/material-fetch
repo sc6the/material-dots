@@ -1,0 +1,874 @@
+#!/usr/bin/env python3
+"""Show the selected animated mascot alongside Material's Fastfetch readout."""
+import argparse
+import configparser
+import json
+import os
+from pathlib import Path
+import re
+import select
+import shutil
+import subprocess
+import sys
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+ART_WIDTH = 25
+INNER = ART_WIDTH - 2
+# Shown instead of the pixel art when the output has no colour.
+ASCII_LOGOS = {
+    "bunny": r"""
+        /)   (\
+       ( \___/ )
+      (  ●   ●  )
+      ( ˶  ×  ˶ )
+       /  >♥<  \
+      (__)___(__)
+""",
+    "cat": r"""
+     /\_______/\
+     /  ●   ●  \
+   =(   ˶ ω ˶   )=
+     \         /    )
+     /  |   |  \   (
+    (___|___|___)___)
+""",
+    "bear": r"""
+       .-.   .-.
+      (   '-'   )
+      |  ●   ●  |
+      | ˶ (ᴥ) ˶ |
+      (  u   u  )
+      (__)---(__)
+""",
+    "classic": r"""
+   .---------------.
+   | .-----------. |
+   | |   ●   ●   | |
+   | |  ˶  ω  ˶  | |
+   | '-----------' |
+   '-[===]-------·-'
+       /_______\
+""",
+    "elephant": r"""
+     .--._____.--.
+    (   ( ● ● )   )
+     \_/ ˶ | ˶ \_/
+       (   |   )
+       |  _/   |
+       |__|_|__|
+""",
+    "sheep": r"""
+       .-~~~~~-.
+     _(  ~ ~ ~  )_
+    (_ | ●   ● | _)
+      (| ˶ ω ˶ |)
+      (~~~~~~~~~)
+       '-||-||-'
+""",
+    "dog": r"""
+       .-------.
+      /| ●   ● |\
+     | | ˶ ▼ ˶ | |
+      \|   ω   |/
+        \=====/
+        (_) (_)
+""",
+    "ghost": r"""
+        .-----.
+       /       \
+      |  ●   ●  |
+      |  ˶ o ˶  |
+      |         |
+      '~^~^~^~^~'
+""",
+}
+
+# Pixel art. Every character cell holds two square pixels, one above the other.
+PIXEL_ROWS = 22
+# Pixel letters: two palette roles and how much of the second to mix into the first.
+# Only roles tinted by the wallpaper: danger, gold and green are the same in every palette.
+PIXELS = {
+    # Bunny fur, highlight, shade, inner ear, cheeks and nose.
+    "b": ("accent", "accent", 0), "h": ("accent", "ink", .55), "s": ("accent", "line", .45),
+    "p": ("second", "line", .4), "k": ("second", "line", .3), "n": ("line", "paper", .1),
+    # Cat fur, highlight, shade and cheeks.
+    "c": ("second", "second", 0), "C": ("second", "ink", .6), "S": ("second", "line", .5),
+    "K": ("accent", "line", .3),
+    # Bear fur, highlight, shade, ears and cheeks.
+    "r": ("accent", "line", .5), "R": ("accent", "ink", .4), "q": ("accent", "line", .8),
+    "J": ("second", "line", .1),
+    # Computer case, highlight, shade and screen.
+    "a": ("muted", "line", .4), "A": ("muted", "ink", .5), "d": ("line", "paper", .2),
+    "x": ("paper", "paper", 0),
+    # Elephant reuses the computer's greys. The dog's coat is l.
+    "l": ("second", "ink", .3),
+    "G": ("ink", "accent", .15), "f": ("muted", "ink", .1),
+    # Eyes, glint and mouth.
+    "e": ("paper", "paper", 0), "w": ("ink", "ink", 0), "m": ("line", "paper", .3),
+    # Hearts, sparkles, z's, carrot, its leaves, honey and the honey pot.
+    "v": ("second", "line", .15), "*": ("second", "ink", .5), "z": ("muted", "muted", 0),
+    "o": ("second", "line", .3), "g": ("line", "accent", .15), "O": ("second", "ink", .3),
+    "P": ("line", "line", 0), "Q": ("line", "paper", .35),
+}
+BUNNY = """
+...bb.......bb...
+..bppb.....bppb..
+..bppb.....bppb..
+..bppb.....bppb..
+..bppbb...bbppb..
+...bpbbbbbbbpb...
+...bbbhhhhhbbb...
+..bbhhbbbbbbbbb..
+.bbbbbbbbbbbbbbb.
+.bbbbbbbbbbbbbbb.
+.bbbbbbbbbbbbbbb.
+.bkkbbbbnbbbbkks.
+..bbbbbbbbbbbbs..
+...sssssssssss...
+...bbbhhhhhbbs...
+..bbbhhhhhhhbbs..
+..bbbhhhhhhhbbs..
+..bbbbhhhhhbbbs..
+.hhhhbbbbbbbhhhh.
+.hhhhs.....shhhh.
+"""
+CAT = """
+.................
+.cc...........cc.
+.cKc.........cKc.
+.cKKc.......cKKc.
+.cKKcc.....ccKKc.
+.ccccScScScScccc.
+.ccccScScScScccc.
+.ccccccScScccccc.
+.ccccccccccccccc.
+.ccccccccccccccc.
+.ccccccccccccccc.
+.cKKccccnccccKKS.
+..ccccccccccccS..
+...SSSSSSSSSSS...
+...cccCCCCCccS...
+..cccCCCCCCCccS..
+..cccCCCCCCCccS..
+..cccCCCCCCCccS..
+..cCCCccSccCCCS..
+..CCCCSSSSSCCCC..
+"""
+BEAR = """
+.................
+..rrr.......rrr..
+.rrJJr.....rJJrr.
+.rJJJrrrrrrrJJJr.
+.rrJrrrrrrrrrJrr.
+..rrrrrRRRrrrrr..
+..rrrrRRRrrrrrr..
+.rrrrrrrrrrrrrrr.
+.rrrrrrrrrrrrrrr.
+.rrrrrrrrrrrrrrr.
+.rrrrrRRRRRrrrrr.
+.rJJrRReeeRRrJJq.
+..rrrRRReRRRrrq..
+...qqqqqqqqqqq...
+..rrrRRRRRRRrrq..
+.rrrRRRRRRRRRrrq.
+.rrrRRRRRRRRRrrq.
+.rrrrRRRRRRRrrrq.
+.RRRrrrrrrrrrRRR.
+.RRRRq.....qRRRR.
+"""
+COMPUTER = """
+.aaaaaaaaaaaaaaa.
+aAAAAAAAAAAAAAAad
+aadxxxxxxxxxxxdad
+aaxxxxxxxxxxxxxad
+aaxxxxxxxxxxxxxad
+aaxxxxxxxxxxxxxad
+aaxxxxxxxxxxxxxad
+aaxxxxxxxxxxxxxad
+aaxxxxxxxxxxxxxad
+aaxxxxxxxxxxxxxad
+aaxxxxxxxxxxxxxad
+aadxxxxxxxxxxxdad
+aaaaaaaaaaaaaaaad
+aadddddaaaaaaadad
+.ddddddddddddddd.
+.....aaaaaaa.....
+..aaaaaaaaaaaaa..
+.aAdAdAdAdAdAdAa.
+.adAdAdAdAdAdAda.
+.ddddddddddddddd.
+"""
+# Seen from the side, using the full width of the stage. Ear, eye, trunk and tail are details.
+ELEPHANT = """
+.......................
+.......................
+.......................
+...........aaaaaa......
+.........aaaAAaaaa.....
+...aaaaaaaaaaaaaaaa....
+..aaAAAaaaaaaaaaaaaa...
+.aaAAaaaaaaaaaaaaaaa...
+.aaaaaaaaaaaaaaaaaaaa..
+.aaaaaaaaaaaaaaaaaaaa..
+.aaaaaaaaaaaaaaaaaaaa..
+.aaaaaaaaaaaaaaaaa.....
+.aaaaaaaaaaaaaaaa......
+.aaaaaaaaaaaaad........
+.aaaaaaaaaaaaad........
+.aaaaaaaaaaaaad........
+.aaaad.dd.aaaad........
+.aaaad.dd.aaaad........
+.aaaad.dd.aaaad........
+.AAAAd.dd.AAAAd........
+"""
+SHEEP = """
+.................
+.....hhh.hhh.....
+...hhhwwhhhhhh...
+..hhhwhhhhhhhhh..
+..hhhhhhhhhhhhh..
+.hhhhhhhhhhhhhhh.
+.hhhaaahhhaaahhh.
+aahaaaaaaaaaaahaa
+apaaaaaaaaaaaaapa
+.aaaaaaaaaaaaaaa.
+..aaaaaaaaaaaaa..
+..aaaaaaaaaaaaa..
+..haaaaaaaaaaah..
+.hhhhaaaaaaahhhb.
+.hhhhhhhhhhhhhhb.
+hhhwwhhhhhhhhhhhb
+hhwhhhhbhhhhbhhhb
+hhhhhhhhhhhhhhhbb
+.bhhhbbhhhbbhhbb.
+...ddd.....ddd...
+"""
+DOG = """
+.................
+.................
+....lllllllll....
+..SSlllllllllSS..
+.SSSlllllllllSSS.
+SSSSllCCCllllSSSS
+SSSllCCCllllllSSS
+SSSlllllllllllSSS
+SSSlllllllllllSSS
+SSSlllllllllllSSS
+SSSlllhhhhhlllSSS
+SSSllhhhhhhhllSSS
+.SSllhhhhhhhllSS.
+....lhhhhhhhl....
+...rrrrrrrrrrr...
+..lllhhhhhhhllc..
+..lllhhhhhhhllc..
+..lllhhhhhhhllc..
+.hhhhlllllllhhhh.
+.hhhhS.....Shhhh.
+"""
+GHOST = """
+.................
+......GGGGG......
+....GGGGGGGGG....
+...GGGGGGGGGGf...
+..GGGGGGGGGGGGf..
+..GGGGGGGGGGGGf..
+..GGGGGGGGGGGGf..
+..GGGGGGGGGGGGf..
+..GGGGGGGGGGGGf..
+..GGGGGGGGGGGGf..
+..GGGGGGGGGGGGf..
+..GGGGGGGGGGGGf..
+..GGGGGGGGGGGGf..
+.GGGGGGGGGGGGGGf.
+.GGGGGGGGGGGGGGf.
+.GGGGGGGGGGGGGGf.
+.GGGGGGGGGGGGGGf.
+.GGGGGGGGGGGGGGf.
+"""
+HEMS = (("..GGG..GGG..GGf..", "...G....G....f..."), (".GG..GGG..GGG..f.", ".G....G....G...f."))
+# The right ear folded over, drawn on top of a bunny without it.
+FOLDED_EAR = ((3, 11, "bbbb"), (4, 10, "bbpppb"), (5, 13, "bppbb"), (6, 14, "bppb"),
+              (7, 15, "bppb"), (8, 15, "bppb"), (9, 16, "bbs"))
+EYES = {
+    "open": ((9, 3, "we"), (10, 3, "ee"), (9, 12, "we"), (10, 12, "ee")),
+    "wide": ((8, 3, "we"), (9, 3, "ee"), (10, 3, "ee"), (8, 12, "we"), (9, 12, "ee"), (10, 12, "ee")),
+    "shut": ((10, 3, "ee"), (10, 12, "ee")),
+    "glad": ((9, 3, "e"), (10, 2, "e.e"), (9, 13, "e"), (10, 12, "e.e")),
+    "nap": ((9, 2, "e.e"), (10, 3, "e"), (9, 12, "e.e"), (10, 13, "e")),
+}
+MOUTHS = {"shut": ((12, 7, "m.m"),), "open": ((12, 7, "mvm"),), "chew": ((12, 7, "mmm"),)}
+CARROT = ("..OOOOOg.g", ".oooooooggg", "oooooooog.g", "..sssssss..")
+HEART = (".v.v.", "vvvvv", ".vvv.", "..v..")
+ZED = ("zzzz", "..z.", ".z..", "zzzz")
+SPARK = (".*.", "***", ".*.")
+NOTE = (".cc", ".c.", "cc.", "cc.")
+SHOUT = ("*", "*", "*", ".", "*")
+TAILS = (
+    ((18, 15, "cc"), (17, 16, "cc"), (16, 17, "cc"), (15, 17, "cc"), (14, 17, "SS")),
+    ((18, 15, "cc"), (17, 16, "cc"), (16, 17, "cc"), (15, 18, "cc"), (14, 18, "SS")),
+    ((19, 15, "ccc"), (18, 16, "cccc"), (17, 18, "SS")),
+)
+WHISKERS = ((10, -1, "zz"), (12, -1, "zz"), (10, 16, "zz"), (12, 16, "zz"))
+FISH = ("s..sss.", "sssssws", "s..sss.")
+BONES = ("m.m.m..", "mmmmmm.", "m.m.m..")
+ARMS = {
+    "down": (),
+    "wave": ((12, 15, "rr"), (11, 16, "rr"), (10, 17, "rr"), (9, 17, "RR")),
+    "cheer": ((12, 15, "rr"), (11, 16, "rr"), (10, 17, "rr"), (9, 17, "RR"),
+              (12, 0, "rr"), (11, -1, "rr"), (10, -2, "rr"), (9, -2, "RR")),
+}
+# Honey pots, from licked clean to full.
+POTS = (
+    ("eeeeeee", "PPPPPPQ", "PPPPPPQ", ".PPPPQ."),
+    ("eeOOOee", "PPPPOPQ", "PPPPPPQ", ".PPPPQ."),
+    ("eOOOOOe", "POOPOPQ", "PPPPOPQ", ".PPPPQ."),
+    ("OOOOOOO", "POOPOPQ", "POPPOPQ", ".PPPPQ."),
+)
+SCREEN_EYES = {
+    "open": ((5, 4, "bb"), (6, 4, "bb"), (5, 11, "bb"), (6, 11, "bb")),
+    "wide": ((4, 4, "bb"), (5, 4, "bb"), (6, 4, "bb"), (4, 11, "bb"), (5, 11, "bb"), (6, 11, "bb")),
+    "shut": ((6, 4, "bb"), (6, 11, "bb")),
+    "glad": ((5, 4, "b"), (6, 3, "b.b"), (5, 12, "b"), (6, 11, "b.b")),
+    "nap": ((5, 3, "b.b"), (6, 4, "b"), (5, 11, "b.b"), (6, 12, "b")),
+    "love": ((4, 3, "v.v"), (5, 3, "vvv"), (6, 4, "v"), (4, 11, "v.v"), (5, 11, "vvv"), (6, 12, "v")),
+}
+SCREEN_MOUTHS = {"shut": ((8, 6, "b.b.b"), (9, 7, "b.b")), "open": ((8, 7, "bbb"), (9, 8, "v"))}
+TRUNKS = {
+    "down": ((11, 18, "aaad"), (12, 18, "aAad"), (13, 18, "aaad"), (14, 18, "aAad"), (15, 18, "aaad"),
+             (16, 18, "aaaaa"), (17, 19, "aaAA")),
+    "swing": ((11, 18, "aaad"), (12, 18, "aAad"), (13, 17, "aaad"), (14, 17, "aAad"), (15, 16, "aaad"),
+              (16, 15, "aaaad"), (17, 15, "AAad")),
+    "up": ((10, 18, "aaaa"), (9, 19, "aaaa"), (8, 20, "aaa"), (7, 20, "aAa"), (6, 20, "aaa"), (5, 20, "aAa"),
+           (4, 20, "aaa"), (3, 19, "AAaa"), (2, 19, "AA")),
+}
+EARS = {
+    "down": ((5, 9, "dddd"), (6, 8, "dppppd"), (7, 8, "dppppd"), (8, 8, "dppppd"), (9, 8, "dppppd"),
+             (10, 8, "dpppd"), (11, 8, "dpppd"), (12, 9, "ddd")),
+    "back": ((4, 7, "dddd"), (5, 6, "dppppd"), (6, 5, "dpppppd"), (7, 5, "dpppppd"), (8, 6, "dppppd"),
+             (9, 7, "dpppd"), (10, 8, "ddd")),
+}
+SIDE_EYES = {
+    "open": ((7, 15, "we"), (8, 15, "ee")), "wide": ((6, 15, "we"), (7, 15, "ee"), (8, 15, "ee")),
+    "shut": ((8, 15, "ee"),), "glad": ((7, 15, "e"), (8, 14, "e.e")), "nap": ((7, 14, "e.e"), (8, 15, "e")),
+}
+SWISHES = (((8, 0, "d"), (9, 0, "d"), (10, 0, "d"), (11, 0, "A")), ((8, 0, "d"), (7, 0, "d"), (6, 0, "d"), (5, 0, "A")))
+# Water from the trunk, arcing back over the elephant.
+SPRAYS = (
+    ((2, 17, "v"), (0, 12, "v.v.v"), (1, 9, "v.v"), (3, 6, "v")),
+    ((1, 16, "v"), (0, 9, "v.v.v"), (2, 6, "v.v"), (5, 3, "v")),
+    ((2, 16, "v.v"), (1, 11, "v.v"), (0, 7, "v.v"), (4, 4, "v"), (6, 1, "v")),
+)
+GRASS = ("g.g.g", ".ggg.")
+# The sheep that a sleeping sheep counts.
+LAMB = (".hhh.", "hhhaa", ".d.d.")
+WAGS = (((17, 15, "ll"), (16, 16, "ll"), (15, 17, "l"), (14, 17, "h")),
+        ((17, 15, "ll"), (16, 17, "ll"), (15, 18, "lh")))
+BONE = ("ww...ww", "wwwwwww", "ww...ww")
+BALL = (".vv.", "v*vv", "vvvv", ".vv.")
+# "hi!" and a heart, typed one glyph at a time.
+GREETING = ((3, ("b..", "b..", "bb.", "b.b", "b.b")), (7, ("b", ".", "b", "b", "b")),
+            (9, ("b", "b", "b", ".", "b")), (11, ("...", "v.v", "vvv", ".v.")))
+
+
+def paint(body, details, extras=(), lift=0):
+    """Stand a drawing on the stage floor, add its details, then pin (row, column, sprite) extras on top."""
+    stage = [["."] * INNER for _ in range(PIXEL_ROWS)]
+    left, top = (INNER - len(body[0])) // 2, PIXEL_ROWS - len(body) - lift
+
+    def stamp(y, x, text):
+        for offset, letter in enumerate(text):
+            if letter != "." and 0 <= y < PIXEL_ROWS and 0 <= x + offset < INNER:
+                stage[y][x + offset] = letter
+
+    for y, row in enumerate(body):
+        stamp(top + y, left, row)
+    for y, x, text in details:
+        stamp(top + y, left + x, text)
+    for y, x, sprite in extras:
+        for offset, row in enumerate(sprite):
+            stamp(y + offset, x, row)
+    return ["".join(row) for row in stage]
+
+
+def rows_at(y, x, sprite):
+    return [(y + offset, x, row) for offset, row in enumerate(sprite)]
+
+
+def bunny(eyes="open", mouth="shut", *extras, ear="up", lift=0, carrot=0):
+    body = BUNNY.split()
+    details = [*EYES[eyes], *MOUTHS[mouth]]
+    if ear == "folded":
+        body[:5] = [row[:10] + "." * 7 for row in body[:5]]
+        details += FOLDED_EAR
+    if carrot:
+        # Nibbled from the left, one column at a time.
+        details += rows_at(14, 14 - carrot, [row[-carrot:] for row in CARROT])
+        details += [(16, 5, "h"), (17, 5, "hh"), (16, 9, "h"), (17, 9, "hh")]
+    return paint(body, details, extras, lift)
+
+
+def cat(eyes="open", mouth="shut", *extras, tail=0, lift=0, fish=None, loaf=False):
+    details = [*TAILS[tail], *WHISKERS, *EYES[eyes], *MOUTHS[mouth]]
+    if fish is not None:
+        # Eaten from the head, leaving the bones.
+        details += rows_at(15, 5, [meat[:fish] + bone[fish:] for meat, bone in zip(FISH, BONES)])
+    if loaf:
+        details += [(18, 2, "ccccccccccccS"), (19, 2, "SSSSSSSSSSSSS")]
+    return paint(CAT.split(), details, extras, lift)
+
+
+def bear(eyes="open", mouth="shut", *extras, arms="down", lift=0, honey=None, heart=False):
+    details = [*ARMS[arms], *EYES[eyes], *MOUTHS[mouth]]
+    if honey is not None:
+        details += rows_at(14, 5, POTS[honey])
+        details += [(16, 4, "RR"), (16, 11, "RR")]
+        if honey < 3:
+            details += [(12, 5, "O"), (12, 11, "O")]
+    if heart:
+        details += rows_at(14, 6, HEART)
+    return paint(BEAR.split(), details, extras, lift)
+
+
+def computer(eyes="open", mouth="shut", *extras, look=0, lamp=True, typed=None):
+    if typed is None:
+        # Asleep, the face sinks to leave room for the z's.
+        drop = 3 if eyes == "nap" else 0
+        face = [*SCREEN_EYES[eyes], (8, 3, "kk"), (8, 12, "kk"), *SCREEN_MOUTHS[mouth]]
+        details = [(y + drop, x + look, text) for y, x, text in face if y + drop < 11]
+    else:
+        details = [part for x, glyph in GREETING[:typed] for part in rows_at(4, x, glyph)]
+        details.append((10, 3 + 2 * typed, "bb"))
+    details.append((13, 14, "w" if lamp else "d"))
+    return paint(COMPUTER.split(), details, extras)
+
+
+def moved(details, down=0, across=0, inward=0):
+    """Shift face details. Inward brings both eyes closer together."""
+    return [(y + down, x + across + (inward if x < 8 else -inward), text) for y, x, text in details]
+
+
+def elephant(eyes="open", *extras, trunk="down", ear="down", tail=0, spray=None, lift=0):
+    details = [*SWISHES[tail], *EARS[ear], *SIDE_EYES[eyes], (10, 14, "kk"), *TRUNKS[trunk]]
+    if trunk == "up":
+        details += [(11, 15, "vvv"), (12, 15, "dd")]
+    details += [(11, 17, "w"), (12, 17, "ww")] if trunk == "down" else []
+    if spray is not None:
+        extras = (*((y, x, (drops,)) for y, x, drops in SPRAYS[spray]), *extras)
+    return paint(ELEPHANT.split(), details, extras, lift)
+
+
+def sheep(eyes="open", mouth="shut", *extras, grass=0, lift=0):
+    details = [*moved(EYES[eyes], inward=1), *MOUTHS[mouth], (11, 3, "kk"), (11, 12, "kk")]
+    if grass:
+        # A tuft in its mouth, getting shorter.
+        details += [(12, 10, "gggg"[:grass]), (11, 10 + grass, "g"), (13, 10 + grass, "g")]
+    return paint(SHEEP.split(), details, extras, lift)
+
+
+def dog(eyes="open", mouth="shut", *extras, tail=0, bone=False, lift=0):
+    details = [*WAGS[tail], *EYES[eyes], (10, 7, "eee"), (11, 8, "e"), (11, 3, "kk"), (11, 12, "kk"), (15, 8, "*")]
+    details += [(12, 7, "mmm"), (13, 7, "vvv"), (14, 8, "v")] if mouth == "open" else [(12, 7, "m.m")]
+    if bone:
+        details += rows_at(12, 5, BONE)
+    return paint(DOG.split(), details, extras, lift)
+
+
+def ghost(eyes="open", mouth="shut", *extras, hem=0, boo=False, lift=0, fade=0):
+    details = [*moved(EYES["wide" if eyes == "open" else eyes], down=-2, inward=2), (9, 3, "kk"), (9, 12, "kk")]
+    details += [(10, 7, "eee"), (11, 7, "eve")] if mouth == "open" else [(10, 8, "e")]
+    if boo:
+        details += [(9, 0, "GG"), (8, -1, "GG"), (7, -1, "G"), (9, 15, "Gf"), (8, 16, "Gf"), (7, 17, "f")]
+    else:
+        details += [(11, 0, "GG"), (12, 0, "GG"), (11, 15, "Gf"), (12, 15, "Gf")]
+    rows = paint([*GHOST.split(), *HEMS[hem]], details, (), lift)
+    if fade:
+        # Thin out to every other pixel, then to nothing but the glint in its eyes.
+        rows = ["".join(letter if letter in "ew" or fade == 1 and (x + y) % 2 else "." for x, letter in enumerate(row))
+                for y, row in enumerate(rows)]
+    return paint(rows, (), extras)
+
+
+# Each story is a loop of (seconds, drawing).
+STORIES = {
+    "bunny": [
+        (1.30, bunny()),
+        (.15, bunny("shut")),
+        (.70, bunny()),
+        # Ear flop.
+        (.45, bunny(ear="folded")),
+        (.25, bunny()),
+        (.45, bunny(ear="folded")),
+        (.50, bunny()),
+        # Hop, hop.
+        (.16, bunny("glad")),
+        (.26, bunny("glad", "open", lift=2)),
+        (.16, bunny("glad")),
+        (.26, bunny("glad", "open", (2, 0, SPARK), (4, 20, SPARK), lift=2)),
+        (.60, bunny("glad")),
+        # Carrot.
+        (.80, bunny("wide", "open", carrot=11)),
+        (.28, bunny("open", "chew", carrot=8)),
+        (.28, bunny("shut", "shut", carrot=8)),
+        (.28, bunny("open", "chew", carrot=6)),
+        (.28, bunny("shut", "shut", carrot=6)),
+        (.28, bunny("open", "chew", carrot=4)),
+        (.28, bunny("shut", "shut", carrot=4)),
+        (.45, bunny("glad", "open", (3, 9, HEART))),
+        (.45, bunny("glad", "open", (1, 9, HEART))),
+        (.45, bunny("glad", "open", (0, 9, HEART))),
+        # Nap.
+        (.70, bunny("nap", ear="folded")),
+        (.70, bunny("nap", "shut", (1, 9, ZED), ear="folded")),
+        (.70, bunny("nap", "shut", (1, 9, ZED), (0, 14, ZED), ear="folded")),
+        (.90, bunny("nap", "shut", (1, 9, ZED), (0, 14, ZED), (1, 19, ZED), ear="folded")),
+        (.50, bunny("wide")),
+    ],
+    "cat": [
+        (.50, cat()), (.50, cat(tail=1)), (.50, cat()),
+        (.15, cat("shut", tail=1)),
+        (.50, cat(tail=1)), (.50, cat()),
+        # A fish swims past.
+        (.32, cat("open", "shut", (0, -3, FISH), tail=1)),
+        (.32, cat("wide", "shut", (0, 2, FISH), tail=1)),
+        (.32, cat("wide", "shut", (0, 7, FISH), tail=2)),
+        (.32, cat("wide", "shut", (0, 11, FISH), tail=2)),
+        # Pounce!
+        (.28, cat("wide", "open", (0, 15, FISH), tail=2, lift=2)),
+        (.80, cat("glad", "shut", (0, 11, SHOUT), fish=7)),
+        (.30, cat("shut", "chew", tail=1, fish=5)),
+        (.30, cat("glad", "shut", fish=5)),
+        (.30, cat("shut", "chew", tail=1, fish=3)),
+        (.60, cat("glad", "shut", fish=0)),
+        (.50, cat("glad", "open", (3, 9, HEART))),
+        (.50, cat("glad", "open", (1, 9, HEART), tail=1)),
+        (.50, cat("glad", "open", (0, 9, HEART))),
+        # Slow blink, then a loaf nap.
+        (.60, cat("nap", tail=1)),
+        (.70, cat("nap", "shut", (2, 9, ZED), loaf=True)),
+        (.70, cat("nap", "shut", (2, 9, ZED), (0, 14, ZED), loaf=True)),
+        (.90, cat("nap", "shut", (2, 9, ZED), (0, 14, ZED), (0, 19, ZED), loaf=True)),
+        (.40, cat("wide", tail=2, loaf=True)),
+    ],
+    "bear": [
+        (1.30, bear()),
+        (.15, bear("shut")),
+        (.60, bear()),
+        # Hello!
+        (.26, bear("glad", "open", arms="wave")), (.26, bear("glad", "open")),
+        (.26, bear("glad", "open", arms="wave")), (.26, bear("glad", "open")),
+        (.40, bear()),
+        # Honey pot.
+        (.80, bear("wide", "open", (0, 11, SHOUT), honey=3)),
+        (.35, bear("shut", "chew", honey=2)),
+        (.35, bear("glad", honey=2)),
+        (.35, bear("shut", "chew", honey=1)),
+        (.35, bear("glad", honey=1)),
+        (.35, bear("shut", "chew", honey=0)),
+        (.45, bear("glad", "open", (0, 9, HEART), honey=0)),
+        # Happy dance.
+        (.28, bear("glad", "open", (0, 0, NOTE), arms="cheer", lift=2)),
+        (.28, bear("glad", "shut", (4, 20, NOTE), heart=True)),
+        (.28, bear("glad", "open", (0, 20, NOTE), arms="cheer", lift=2)),
+        (.28, bear("glad", "shut", (4, 0, NOTE), heart=True)),
+        (.60, bear(heart=True)),
+        # Hibernate.
+        (.70, bear("nap")),
+        (.70, bear("nap", "shut", (12, 19, ZED))),
+        (.70, bear("nap", "shut", (12, 19, ZED), (6, 19, ZED))),
+        (.90, bear("nap", "shut", (12, 19, ZED), (6, 19, ZED), (0, 19, ZED))),
+        (.50, bear("wide")),
+    ],
+    "classic": [
+        (1.20, computer()),
+        (.15, computer("shut", lamp=False)),
+        (.50, computer()),
+        # Look around.
+        (.50, computer(look=-1)),
+        (.25, computer()),
+        (.50, computer(look=1, lamp=False)),
+        (.40, computer()),
+        # Type a greeting.
+        (.30, computer(typed=0, lamp=False)),
+        (.25, computer(typed=1)),
+        (.25, computer(typed=2, lamp=False)),
+        (.25, computer(typed=3)),
+        (.80, computer(typed=4, lamp=False)),
+        # Little dance.
+        (.28, computer("glad", "open", (3, 0, NOTE))),
+        (.28, computer("glad", "shut", (6, 20, NOTE), look=-1, lamp=False)),
+        (.28, computer("glad", "shut", (6, 0, NOTE), look=1)),
+        (.28, computer("glad", "open", (3, 20, NOTE), lamp=False)),
+        (.45, computer("love")),
+        (.45, computer("glad")),
+        # Screensaver nap.
+        (.70, computer("nap", lamp=False)),
+        (.70, computer("nap", "shut", (5, 7, ZED), lamp=False)),
+        (.90, computer("nap", "shut", (5, 7, ZED), (4, 12, ZED), lamp=False)),
+        (.40, computer("wide")),
+    ],
+    "elephant": [
+        (1.10, elephant()),
+        (.15, elephant("shut")),
+        (.40, elephant(tail=1)), (.40, elephant()),
+        # Ear flap and trunk swing.
+        (.22, elephant(ear="back")), (.22, elephant()), (.22, elephant(ear="back")), (.40, elephant()),
+        (.40, elephant("glad", trunk="swing", tail=1)), (.40, elephant("glad")),
+        (.40, elephant("glad", trunk="swing", tail=1)), (.40, elephant("glad")),
+        # Trumpet.
+        (.40, elephant("glad", (1, 14, NOTE), trunk="up", ear="back", lift=1)),
+        (.40, elephant("glad", (0, 9, NOTE), trunk="up")),
+        (.40, elephant("glad", (0, 4, NOTE), trunk="up", ear="back", lift=1)),
+        (.40, elephant()),
+        # Shower.
+        (.50, elephant("wide", trunk="up")),
+        (.22, elephant("glad", trunk="up", spray=0)), (.22, elephant("glad", trunk="up", spray=1)),
+        (.22, elephant("glad", trunk="up", spray=2)), (.22, elephant("glad", trunk="up", spray=0, tail=1)),
+        (.22, elephant("glad", trunk="up", spray=1, tail=1)), (.22, elephant("glad", trunk="up", spray=2)),
+        (.60, elephant("glad", (0, 12, HEART))),
+        (.60, elephant("glad", (0, 12, HEART), (1, 4, HEART), tail=1)),
+        # Nap.
+        (.70, elephant("nap")),
+        (.70, elephant("nap", (0, 13, ZED))),
+        (.70, elephant("nap", (0, 13, ZED), (0, 8, ZED))),
+        (.90, elephant("nap", (0, 13, ZED), (0, 8, ZED), (0, 3, ZED))),
+        (.40, elephant("wide")),
+    ],
+    "sheep": [
+        (1.10, sheep()),
+        (.15, sheep("shut")),
+        (.60, sheep()),
+        # Baa.
+        (.35, sheep("glad", "open", (6, 0, NOTE))), (.20, sheep()),
+        (.35, sheep("glad", "open", (4, 20, NOTE))), (.40, sheep()),
+        # A snack.
+        (.50, sheep("wide", "shut", (20, 18, GRASS))),
+        (.30, sheep(grass=4)), (.25, sheep("shut", "chew", grass=3)), (.25, sheep("shut", grass=3)),
+        (.25, sheep("shut", "chew", grass=2)), (.25, sheep("shut", grass=1)), (.25, sheep("glad", "chew")),
+        (.60, sheep("glad", "shut", (0, 18, HEART))),
+        # Hop.
+        (.18, sheep("glad", lift=2)), (.18, sheep("glad")),
+        (.18, sheep("glad", lift=2)), (.40, sheep("glad")),
+        # Falls asleep counting.
+        (.60, sheep("nap")),
+        *((.22, sheep("nap", "shut", (1 - x % 2, x * 3, LAMB))) for x in range(7)),
+        (.30, sheep("nap")),
+        *((.22, sheep("nap", "shut", (1 - x % 2, x * 3, LAMB))) for x in range(7)),
+        (.70, sheep("nap", "shut", (0, 18, ZED))),
+        (.40, sheep("wide")),
+    ],
+    "dog": [
+        (1.00, dog()),
+        (.15, dog("shut")),
+        # Wag.
+        (.18, dog(tail=1)), (.18, dog()), (.18, dog(tail=1)), (.18, dog()),
+        (.22, dog("glad", "open", tail=1)), (.22, dog("glad", "open")),
+        (.22, dog("glad", "open", tail=1)), (.40, dog("glad", "open")),
+        # Woof.
+        (.25, dog("wide", "open", (2, 0, SHOUT), (2, 22, SHOUT), lift=1)), (.25, dog()),
+        (.25, dog("wide", "open", (2, 0, SHOUT), (2, 22, SHOUT), lift=1)), (.40, dog()),
+        # A ball bounces past.
+        (.18, dog("wide", "shut", (0, 0, BALL))), (.18, dog("wide", "shut", (1, 5, BALL))),
+        (.18, dog("wide", "shut", (0, 10, BALL))), (.18, dog("wide", "shut", (1, 15, BALL))),
+        (.18, dog("wide", "shut", (0, 19, BALL))), (.40, dog("wide")),
+        # A bone.
+        (.35, dog("glad", bone=True)),
+        (.20, dog("glad", bone=True, tail=1)), (.20, dog("glad", bone=True)),
+        (.20, dog("glad", bone=True, tail=1)), (.20, dog("glad", bone=True)),
+        (.60, dog("glad", "shut", (0, 9, HEART), bone=True, tail=1)),
+        # Nap.
+        (.70, dog("nap")),
+        (.70, dog("nap", "shut", (0, 14, ZED))),
+        (.90, dog("nap", "shut", (0, 14, ZED), (0, 19, ZED))),
+        (.40, dog("wide")),
+    ],
+    "ghost": [
+        # Drifting.
+        (.45, ghost(lift=1)), (.45, ghost(hem=1, lift=2)), (.45, ghost(lift=1)), (.45, ghost(hem=1)),
+        (.15, ghost("shut", hem=1)),
+        (.45, ghost(lift=1)), (.45, ghost(hem=1, lift=2)), (.45, ghost(lift=1)),
+        # Vanish.
+        (.30, ghost("glad")),
+        (.22, ghost("glad", fade=1)),
+        (.70, ghost("open", fade=2)),
+        (.15, ghost("shut", fade=2)),
+        (.50, ghost("open", fade=2)),
+        # Boo!
+        (.16, ghost("wide", "open", fade=1)),
+        (.70, ghost("wide", "open", (0, 1, SHOUT), (0, 21, SHOUT), boo=True, lift=2)),
+        (.35, ghost("glad", hem=1, lift=1)), (.35, ghost("glad")),
+        (.45, ghost("glad", "shut", (0, 18, HEART), hem=1)),
+        (.45, ghost("glad", "shut", (0, 18, HEART))),
+        # Nap.
+        (.70, ghost("nap", hem=1)),
+        (.70, ghost("nap", "shut", (5, 19, ZED), hem=1)),
+        (.90, ghost("nap", "shut", (5, 19, ZED), (0, 18, ZED))),
+        (.40, ghost("wide", hem=1)),
+    ],
+}
+FALLBACK_COLORS = {
+    "line": "#637688", "ink": "#e8eff5", "muted": "#a4abb4",
+    "accent": "#aacae9", "second": "#b5b8e8", "paper": "#12161e",
+}
+RESET = "\x1b[0m"
+ANSI_COLOR = re.compile(r"\x1b\[[\d;]*m")
+
+
+def selected_mascot():
+    preferences = configparser.ConfigParser(interpolation=None)
+    try:
+        preferences.read(CONFIG / "material-rice/mascot.ini", encoding="utf-8")
+        name = preferences.get("Dock", "mascot", fallback="cat")
+    except (OSError, configparser.Error, UnicodeError):
+        return "cat"
+    return name if name in STORIES else "cat"
+
+
+def theme_colors():
+    try:
+        state = json.loads((CONFIG / "material-rice/current/state.json").read_text())
+        colors = {role: state[role] for role in FALLBACK_COLORS}
+    except (OSError, KeyError, TypeError, ValueError):
+        return {}
+    if all(isinstance(color, str) and re.fullmatch(r"#[a-fA-F0-9]{6}", color)
+           for color in colors.values()):
+        return colors
+    return {}
+
+
+def foreground(color):
+    channels = ";".join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))
+    return f"\x1b[38;2;{channels}m"
+
+
+def pixel_rows(pixels, theme):
+    """Turn pairs of pixel rows into lines of coloured half blocks."""
+    inks = {}
+    for letter, (first, second, amount) in PIXELS.items():
+        pair = [[int(theme[role][i:i + 2], 16) for i in (1, 3, 5)] for role in (first, second)]
+        inks[letter] = ";".join(str(round(a + (b - a) * amount)) for a, b in zip(*pair))
+    lines = []
+    for upper, lower in zip(pixels[::2], pixels[1::2]):
+        line = ""
+        for top, bottom in zip(upper, lower):
+            if top == bottom == ".":
+                line += " "
+            elif bottom in (".", top):
+                line += f"\x1b[38;2;{inks[top]}m" + ("█" if top == bottom else "▀")
+            elif top == ".":
+                line += f"\x1b[38;2;{inks[bottom]}m▄"
+            else:
+                line += f"\x1b[38;2;{inks[top]};48;2;{inks[bottom]}m▀\x1b[49m"
+        lines.append(line)
+    return lines
+
+
+def portrait_frame(name, theme, index):
+    border = foreground(theme["line"])
+    edge = foreground(theme["accent"])
+    light = foreground(theme["second"])
+    label = name.title()
+    rule = "─" * (ART_WIDTH - len(label) - 8)
+    glint = "✧" if index % 2 == 0 else "·"
+    rows = [f"{border}┌─ {edge}{label}{border} {rule} {light}{glint}{border} ┐{RESET}"]
+    for drawing in pixel_rows(STORIES[name][index][1], theme):
+        rows.append(f"{border}│{edge}{drawing}{border}│{RESET}")
+    rows.append(f"{border}└{'─' * INNER}┘{RESET}")
+    return rows
+
+
+def fastfetch_command(colors):
+    return ["fastfetch", "--color-keys", colors["accent"], "--color-separator", colors["muted"]]
+
+
+def info(colors):
+    command = [*fastfetch_command(colors), "--pipe", "false", "--logo-type", "none"]
+    return subprocess.check_output(command, text=True, timeout=4).splitlines()
+
+
+def readout_rows(frame, facts, height, colors, once):
+    muted = foreground(colors["muted"])
+    yield muted + "┌─ SYSTEM READOUT" + RESET
+    for row in range(height):
+        picture = frame[row] if row < len(frame) else " " * ART_WIDTH
+        readout = facts[row - 1] if 1 <= row <= len(facts) else ""
+        yield picture + "  " + readout
+    yield muted + ("└─" if once else "└─ [ Enter / Ctrl+C ]  Return to shell") + RESET
+
+
+def run():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--once", action="store_true", help="show a single frame and exit")
+    mode.add_argument("--animate", action="store_true", help="loop until Enter or Ctrl+C (default)")
+    mode.add_argument("--greeting", action="store_true", help=argparse.SUPPRESS)
+    mode.add_argument("--mascot-logo", action="store_true", help="print the selected mascot on its own")
+    parser.add_argument("--mascot", choices=STORIES, help="show this mascot instead of the one in the dock")
+    args = parser.parse_args()
+    # fastfetch runs this script again for its logo, so pass the choice on.
+    name = args.mascot or os.environ.get("MATERIAL_MASCOT")
+    if name not in STORIES:
+        name = selected_mascot()
+    os.environ["MATERIAL_MASCOT"] = name
+    if args.mascot_logo:
+        if os.environ.get("MATERIAL_PLAIN"):
+            print(ASCII_LOGOS[name].strip("\n"))
+        else:
+            rows = pixel_rows(STORIES[name][0][1], theme_colors() or FALLBACK_COLORS)
+            print("\n".join(row.rstrip() + RESET for row in rows if row.strip()))
+        return 0
+
+    colors = theme_colors() or FALLBACK_COLORS
+    size = shutil.get_terminal_size()
+    if not sys.stdout.isatty() or os.environ.get("TERM") == "dumb":
+        os.environ["MATERIAL_PLAIN"] = "1"
+    if not sys.stdout.isatty() or not sys.stdin.isatty() or os.environ.get("TERM") == "dumb" or size.columns < 70:
+        return subprocess.call(fastfetch_command(colors))
+
+    facts = info(colors)
+    artwork = portrait_frame(name, colors, 0)
+    height = max(len(artwork), len(facts) + 1)
+    width = ART_WIDTH + 2 + max((len(ANSI_COLOR.sub("", line)) for line in facts), default=0)
+    if size.columns < width or size.lines < height + 3:
+        return subprocess.call(fastfetch_command(colors))
+    print("\n".join(readout_rows(artwork, facts, height, colors, args.once)), flush=True)
+    if args.once:
+        return 0
+
+    # Leave the terminal in canonical mode. Enter releases the greeting,
+    # Ctrl+C interrupts it, and applications inherit untouched terminal flags.
+    index = 0
+    try:
+        while True:
+            readable, _, _ = select.select([sys.stdin], [], [], STORIES[name][index][0])
+            if readable:
+                os.read(sys.stdin.fileno(), 4096)
+                break
+            if shutil.get_terminal_size() != size:
+                break
+            current = args.mascot or selected_mascot()
+            index = (index + 1) % len(STORIES[name]) if current == name else 0
+            name = current
+            updated_colors = theme_colors()
+            if updated_colors and updated_colors != colors:
+                colors = updated_colors
+                facts = info(colors)
+                frame = portrait_frame(name, colors, index)
+                rows = readout_rows(frame, facts, height, colors, args.once)
+                repaint = "".join(row + "\x1b[K\x1b[1B\r" for row in rows)
+                sys.stdout.write(f"\x1b[{height + 2}A\r{repaint}")
+                sys.stdout.flush()
+                continue
+            frame = portrait_frame(name, colors, index)
+            rows = "".join(picture + "\x1b[1B\r" for picture in frame)
+            sys.stdout.write(f"\x1b[{height + 1}A\r{rows}\x1b[{height + 1 - len(frame)}B\r")
+            sys.stdout.flush()
+    except KeyboardInterrupt:
+        print(RESET, end="", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(run())
+    except (OSError, subprocess.SubprocessError) as error:
+        sys.exit(f"Material Fastfetch: {error}")

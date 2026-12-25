@@ -21,7 +21,7 @@ MenuPopup {
     side: "right"
     edgeOffset: bottomOffset
     dense: true
-    WlrLayershell.namespace: "graph-controls"
+    WlrLayershell.namespace: "material-controls"
     WlrLayershell.keyboardFocus: acceptsFocus ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     panelWidth: 406
     panelHeight: contents.implicitHeight + 30
@@ -78,7 +78,7 @@ MenuPopup {
                     title: panel.showNotifications ? "NOTIFICATIONS" : "SESSION CONTROLS"
                     mood: panel.showNotifications ? "(•‿•)" : "(｀・ω・´)"
                 }
-                GraphButton { text: "×"; Accessible.name: "Close"; onClicked: panel.close() }
+                MaterialButton { text: "×"; Accessible.name: "Close"; onClicked: panel.close() }
             }
             ColumnLayout {
                 visible: !panel.showNotifications
@@ -87,8 +87,8 @@ MenuPopup {
                 ConsoleRule { Layout.fillWidth: true; section: "OUTPUT" }
                 RowLayout {
                     Layout.fillWidth: true
-                    GraphText { text: "󰕾  Audio"; Layout.preferredWidth: 112 }
-                    GraphSlider {
+                    MaterialText { text: "󰕾  Audio"; Layout.preferredWidth: 112 }
+                    MaterialSlider {
                         id: volume
                         Layout.fillWidth: true
                         Accessible.name: "Output volume"
@@ -97,12 +97,12 @@ MenuPopup {
                         value: Math.round((panel.output?.volume ?? 0) * 100)
                         onMoved: if (panel.output) panel.output.volume = value / 100
                     }
-                    GraphText {
+                    MaterialText {
                         Layout.preferredWidth: 42
                         text: panel.output ? Math.round(volume.value) + "%" : "—"
                         color: Theme.muted
                     }
-                    GraphButton {
+                    MaterialButton {
                         text: panel.output?.muted ? "󰖁" : "󰕾"
                         Accessible.name: panel.output?.muted ? "Unmute" : "Mute"
                         selected: panel.output?.muted ?? false
@@ -113,8 +113,8 @@ MenuPopup {
                 RowLayout {
                     visible: !!panel.telemetry.brightness
                     Layout.fillWidth: true
-                    GraphText { text: "󰃠  Display"; Layout.preferredWidth: 112 }
-                    GraphSlider {
+                    MaterialText { text: "󰃠  Display"; Layout.preferredWidth: 112 }
+                    MaterialSlider {
                         id: brightness
                         Layout.fillWidth: true
                         Accessible.name: "Display brightness"
@@ -129,14 +129,14 @@ MenuPopup {
                         onMoved: if (!pressed) commit()
                         onPressedChanged: if (!pressed) Qt.callLater(commit)
                     }
-                    GraphText {
+                    MaterialText {
                         Layout.preferredWidth: 42
                         text: Math.round(brightness.value) + "%"
                         color: Theme.muted
                     }
                     Item { Layout.preferredWidth: 32 }
                 }
-                GraphText {
+                MaterialText {
                     Layout.fillWidth: true
                     text: "󰍛  Memory " + (panel.telemetry.memory ?? "—") + "%   │   Load " + (panel.telemetry.load ?? "—")
                     color: Theme.muted
@@ -151,23 +151,23 @@ MenuPopup {
                 ConsoleRule { Layout.fillWidth: true; section: "RECENT MESSAGES" }
                 RowLayout {
                     Layout.fillWidth: true
-                    GraphButton { text: "[ Dismiss ]"; onClicked: panel.run(["makoctl", "dismiss", "--all"]) }
-                    GraphButton { text: "[ Toggle DND ]"; onClicked: panel.run(["makoctl", "mode", "-t", "do-not-disturb"]) }
+                    MaterialButton { text: "[ Dismiss ]"; onClicked: panel.run(["makoctl", "dismiss", "--all"]) }
+                    MaterialButton { text: "[ Toggle DND ]"; onClicked: panel.run(["makoctl", "mode", "-t", "do-not-disturb"]) }
                 }
-                GraphText { visible: !history.entries.length; text: "All quiet  (´｡• ᵕ •｡`)"; color: Theme.muted }
+                MaterialText { visible: !history.entries.length; text: "All quiet  (´｡• ᵕ •｡`)"; color: Theme.muted }
                 Repeater {
                     model: history.entries
                     ColumnLayout {
                         required property var modelData
                         Layout.fillWidth: true
                         spacing: 2
-                        GraphText {
+                        MaterialText {
                             Layout.fillWidth: true
                             text: modelData.summary ?? ""
                             font.bold: true
                             elide: Text.ElideRight
                         }
-                        GraphText {
+                        MaterialText {
                             Layout.fillWidth: true
                             text: modelData.body || modelData.app_name || ""
                             wrapMode: Text.Wrap

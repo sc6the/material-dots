@@ -25,7 +25,7 @@ MenuPopup {
     sideOffset: leftOffset
     edgeOffset: bottomOffset
     dense: true
-    WlrLayershell.namespace: "graph-wifi-menu"
+    WlrLayershell.namespace: "material-wifi-menu"
     WlrLayershell.keyboardFocus: passwordNetwork ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     panelWidth: 304
     panelHeight: contents.implicitHeight + 27

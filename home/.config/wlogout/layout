@@ -1,6 +1,6 @@
-{"label": "lock", "action": "\"$HOME/.local/bin/graph-lock\"", "text": "[L] Lock", "keybind": "l"}
+{"label": "lock", "action": "\"$HOME/.local/bin/material-lock\"", "text": "[L] Lock", "keybind": "l"}
 {"label": "logout", "action": "niri msg action quit", "text": "[E] Logout", "keybind": "e"}
-{"label": "suspend", "action": "\"$HOME/.local/bin/graph-lock\" suspend", "text": "[S] Suspend", "keybind": "s"}
-{"label": "hibernate", "action": "\"$HOME/.local/bin/graph-lock\" hibernate", "text": "[H] Hibernate", "keybind": "h"}
+{"label": "suspend", "action": "\"$HOME/.local/bin/material-lock\" suspend", "text": "[S] Suspend", "keybind": "s"}
+{"label": "hibernate", "action": "\"$HOME/.local/bin/material-lock\" hibernate", "text": "[H] Hibernate", "keybind": "h"}
 {"label": "reboot", "action": "systemctl reboot", "text": "[R] Reboot", "keybind": "r"}
 {"label": "shutdown", "action": "systemctl poweroff", "text": "[P] Shutdown", "keybind": "p"}

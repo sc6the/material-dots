@@ -1,4 +1,4 @@
-@import url("../graph-rice/current/wlogout.css");
+@import url("../material-rice/current/wlogout.css");
 
 window { background-color: alpha(@paper, 0.45); }
 button {
@@ -16,7 +16,8 @@ button {
     box-shadow: none;
     text-shadow: none;
     transition: none;
-    font: 600 14px "DotMatrix Mono Icons", "FiraCode Nerd Font Mono";
+    font-weight: 600;
+    font-size: 14px;
 }
 button:hover, button:focus {
     color: @accent;
@@ -25,9 +26,3 @@ button:hover, button:focus {
 }
 button:active { background-color: mix(@paper, black, .35); }
 
-#lock { background-image: -gtk-recolor(url("icons/dot-lock-symbolic.svg")); }
-#logout { background-image: -gtk-recolor(url("icons/dot-logout-symbolic.svg")); }
-#suspend { background-image: -gtk-recolor(url("icons/dot-suspend-symbolic.svg")); }
-#hibernate { background-image: -gtk-recolor(url("icons/dot-hibernate-symbolic.svg")); }
-#reboot { background-image: -gtk-recolor(url("icons/dot-reboot-symbolic.svg")); }
-#shutdown { background-image: -gtk-recolor(url("icons/dot-shutdown-symbolic.svg")); }

@@ -1,0 +1,22 @@
+@define-color material_canvas $paper;
+@define-color material_panel $surface;
+@define-color material_line $line;
+@define-color material_text $ink;
+@define-color material_muted $muted;
+@define-color material_selection $wash;
+@define-color accent_color $accent;
+@define-color accent_bg_color $accent;
+@define-color accent_fg_color $paper;
+@define-color theme_selected_bg_color $wash;
+@define-color theme_selected_fg_color $ink;
+@define-color window_bg_color $paper;
+@define-color window_fg_color $ink;
+@define-color view_bg_color $paper;
+@define-color view_fg_color $ink;
+@define-color headerbar_bg_color $surface;
+@define-color headerbar_fg_color $ink;
+@define-color sidebar_bg_color $surface;
+@define-color sidebar_fg_color $ink;
+@define-color popover_bg_color $paper;
+@define-color popover_fg_color $ink;
+window.thunar.background { font-family: "$font", "FiraCode Nerd Font Mono", monospace; }
